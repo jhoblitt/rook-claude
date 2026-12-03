@@ -103,9 +103,7 @@ Never comment on, or reply to a review thread on, a rook PR or issue
 without an explicit instruction for that specific post — including on the
 maintainer's own PRs. Addressing review feedback in code (edits, commits,
 pushes) is fine on its own — under the push gate in
-`references/review-feedback.md` when someone other than the maintainer
-authored the comment driving the change; a "done" reply or reviewer ping is
-not.
+`references/review-feedback.md`; a "done" reply or reviewer ping is not.
 An ambiguous "respond to X" is NOT authorization — draft the reply in chat
 for the maintainer to post. The per-item approval flows in this plugin
 (triage actions, review posting, takeover writes) satisfy this rule
