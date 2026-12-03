@@ -1,3 +1,13 @@
+## [0.28.1](https://github.com/jhoblitt/rook-claude/compare/v0.28.0...v0.28.1) (2026-12-03)
+
+### Bug Fixes
+
+* **rook-conventions:** scope the push gate to non-owner comments ([c3ae03e](https://github.com/jhoblitt/rook-claude/commit/c3ae03e3309479073ba1039febb613f45b8f8ca3))
+
+
+## What's Changed
+* fix(rook-conventions): scope the push gate to non-owner comments by @jhoblitt in https://github.com/jhoblitt/rook-claude/pull/159
+
 ## [0.28.0](https://github.com/jhoblitt/rook-claude/compare/v0.27.1...v0.28.0) (2026-11-16)
 
 ### Features
