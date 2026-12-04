@@ -1,3 +1,23 @@
+## [0.29.1](https://github.com/jhoblitt/rook-claude/compare/v0.29.0...v0.29.1) (2026-12-04)
+
+### Bug Fixes
+
+* **rook-maintainer:** find the tools beside run.sh, not through CLAUDE_PLUGIN_ROOT ([7600746](https://github.com/jhoblitt/rook-claude/commit/7600746e166783302ecf21a9f4c1a46627037695))
+* **rook-triage:** bucket the OB/OBC CRD sources, and file editor and bot config as repo meta ([8816548](https://github.com/jhoblitt/rook-claude/commit/8816548ed33813a50484ff2f4c514064c6fc5f05)), closes [rook/rook#18363](https://github.com/rook/rook/issues/18363) [rook/rook#18393](https://github.com/rook/rook/issues/18393) [rook/rook#18416](https://github.com/rook/rook/issues/18416) [rook/rook#18449](https://github.com/rook/rook/issues/18449) [#145](https://github.com/jhoblitt/rook-claude/issues/145)
+* **rook-triage:** count a truncated issue from its complete comment list ([d6f82a6](https://github.com/jhoblitt/rook-claude/commit/d6f82a642181bb42482d4b690d68b4f105c9f599))
+* **rook-triage:** refresh the shipped kb snapshot with a 2026-12-04 run ([ba20bd8](https://github.com/jhoblitt/rook-claude/commit/ba20bd8ebfeb1c123bd4282b6453f39c3326a87b)), closes [#146](https://github.com/jhoblitt/rook-claude/issues/146)
+* **rook-triage:** tell an unmapped commit from a failed lookup in the identity sweep ([b4779bc](https://github.com/jhoblitt/rook-claude/commit/b4779bcc3297c30958ca0d58b77094bab9c04a8b)), closes [#144](https://github.com/jhoblitt/rook-claude/issues/144)
+* **rook-triage:** warn on a kb older than 90 days, not 30 ([d0a01d6](https://github.com/jhoblitt/rook-claude/commit/d0a01d66d58be81cae281e6fd6b456899d87bd8c))
+
+
+## What's Changed
+* fix(rook-triage): refresh the routing kb and fix what the refresh tripped on by @jhoblitt in https://github.com/jhoblitt/rook-claude/pull/162
+
+### Resolved issues
+
+* [#144](https://github.com/jhoblitt/rook-claude/issues/144) kb-refresh.md: the merge-commit join's worklist misses the sweep's empty answers
+* [#145](https://github.com/jhoblitt/rook-claude/issues/145) rtanalyze: add .vscode/ to the repo-meta zero-group
+
 ## [0.29.0](https://github.com/jhoblitt/rook-claude/compare/v0.28.1...v0.29.0) (2026-12-04)
 
 ### Features
