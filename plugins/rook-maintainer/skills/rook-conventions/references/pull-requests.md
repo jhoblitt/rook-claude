@@ -42,9 +42,22 @@ messages rather than growing the description.
   claims is rook-code-review `references/docs-sync.md`.
 - Experimental / instrumentation-only / not-yet-intended-to-land PRs get the
   `do-not-merge` label at open (best-effort).
-- Reviewer selection — at open, or on a later bare "assign/request
-  reviewers" — is rook-triage's `references/routing.md`, "Selection (per
-  item)", fed its inputs directly: stamp `areas` with
+- Open with **no reviewers requested**: no `--reviewer` on `gh pr create`,
+  no `gh pr edit --add-reviewer` after it, and no `@`-mention of a would-be
+  reviewer in the title or body. A review request notifies
+  the people it names when it is made, so it waits for the same explicit
+  instruction a comment does (SKILL.md, "Posting GitHub comments requires
+  an explicit instruction") — the maintainer asking for reviewers on that
+  PR, usually when they mark it ready for review. An instruction to open
+  the PR is not one. Removing a request does not recall its notification:
+  rook/rook#18392 opened as a draft requesting three reviewers nobody had
+  asked for, lost them 45 minutes later, and requested the same three the
+  next day when it went ready for review.
+- Reviewer selection runs when the maintainer asks for reviewers — a bare
+  "assign/request reviewers" included — and may run earlier to report a
+  proposed set in chat, which requests nobody. It is rook-triage's
+  `references/routing.md`, "Selection (per item)", fed its inputs
+  directly: stamp `areas` with
   `bash "${CLAUDE_PLUGIN_ROOT}/tools/run.sh" rt-analyze areas --stdin` over
   the changed paths, score against the KB's roster and those areas'
   maintainers only —
@@ -59,14 +72,23 @@ messages rather than growing the description.
   routed that way and missed the area's higher-scored reviewer while its KB
   pool sat unused. An absent or stale KB follows routing.md's "Freshness:"
   paragraph, not this bullet.
+- Decide the `skip-ci` label before `gh pr create`, and check the runs
+  the open started a minute after it ("The skip-ci label" below).
 - In a multi-PR campaign, open at most ~3 PRs before checking in with the
   maintainer.
 
 ## Updating an open PR
 
-Before repushing to an open rook PR, one read —
-`gh pr view <n> --json baseRefName,headRefOid` — supplies both facts the
-update needs. Stop unless `baseRefName` is exactly `master` or matches the
+Before repushing to an open rook PR, one read supplies the facts the
+update needs, projected to them at the read since a label's name and
+description are free text anyone with triage rights can write:
+
+```sh
+gh pr view <n> --json baseRefName,headRefOid,labels \
+  --jq '{baseRefName, headRefOid, skip_ci: any(.labels[]; .name == "skip-ci")}'
+```
+
+Stop unless `baseRefName` is exactly `master` or matches the
 anchored pattern `^release-[0-9]+\.[0-9]+$`; then fetch both tips in one
 step, `git fetch <fork> <branch>` and `git fetch <rook remote> "<baseRefName>"`
 (quoted at use), which are independent of each other.
@@ -80,7 +102,9 @@ reset.
 Rebase onto the fetched `<rook remote>/<baseRefName>`, resolve, and
 force-push to the fork with the lease pinned to the head you read —
 `--force-with-lease=<branch>:<headRefOid>`, not the bare form. Never resolve
-a stale base with a merge commit from upstream.
+a stale base with a merge commit from upstream. Between the rebase and the
+push, set the `skip-ci` label to the rebased branch's verdict ("The
+skip-ci label" below).
 
 When a push substantively changes what the PR does — adding a new fix or
 mechanism as much as removing one — update the PR title and description in
@@ -88,6 +112,75 @@ the same turn; don't leave either stale. A title that names a change the
 push removed is the same staleness as an outdated description:
 rook/rook#18218 kept "and pin CI Ceph images" in its title across the push
 that dropped the pinning.
+
+## The skip-ci label
+
+rook/rook's Builds, Unit tests, Codegen, Integration tests and Multus
+integration tests workflows skip every job when the event that started
+them carries the `skip-ci` label. The maintainer's own PR carries it
+exactly when the suites cannot exercise any path it changes. That is the
+tool's verdict, never a judgment, taken over the PR's whole diff against
+its base rather than over what one push adds:
+
+```sh
+git diff --no-renames --name-only "<rook remote>/<base>...HEAD" |
+  bash "${CLAUDE_PLUGIN_ROOT}/tools/run.sh" skip-ci-eligible --stdin
+```
+
+`--no-renames` lists the path a rename left as well as the one it took,
+so a Go file moved under `Documentation/` still blocks. The first output
+line is `eligible` or `ineligible`, the paths behind an `ineligible`
+following it. A non-zero exit decides nothing: treat it as `ineligible`.
+
+The suites read the label from the event's payload, and their
+`pull_request` triggers take GitHub's default activity types, which
+leave out `labeled` and `unlabeled`. Adding or removing the label
+therefore starts and stops nothing; it reaches the next event. That sets
+the order:
+
+- **At open**, when eligible, add `--label skip-ci` to `gh pr create`.
+  gh applies labels in a second request once the PR exists, so the runs
+  the `opened` event starts can miss it. It usually lands in time — the
+  label rook/rook#18832 got two seconds after opening skipped every
+  gated run — so check rather than assume: about a minute after
+  `gh pr create` returns, list the gated runs for the head commit and
+  cancel any that has not completed. A run whose jobs the label skipped
+  completes within seconds without a runner, so one still queued or in
+  progress started without it. `--commit` takes the full SHA; it matches
+  no abbreviation. `--limit` lifts gh's default of 20 runs, about as many
+  workflows as a rook PR starts, so the list is not cut off before a
+  gated run.
+
+  ```sh
+  gh run list -R rook/rook --commit "<head-sha>" --event pull_request --limit 100 \
+    --json databaseId,workflowName,status --jq '.[]
+      | select(.workflowName | IN("Builds", "Unit tests", "Codegen",
+          "Integration tests", "Multus integration tests"))
+      | select(.status != "completed") | .databaseId' |
+    xargs -r -n1 gh run cancel -R rook/rook
+  ```
+
+  No branch protection on rook/rook requires these checks, so a
+  cancelled run blocks no merge, and the next push's runs read the label.
+  A run cancelled here is not a failure to the CI watcher
+  (`references/watching-ci.md`) and is never re-run: a re-run replays its
+  original payload, which lacks the label, and runs the full suites.
+- **On every push**, set the label to the rebased branch's verdict before
+  the push, so the push's `synchronize` payload carries it:
+  `gh pr edit <n> --add-label skip-ci` when eligible and the read's
+  `skip_ci` is false, `--remove-label skip-ci` when ineligible and it is
+  true.
+  The removal is the half that matters. A label left on lets a PR that
+  has since grown a code change merge with the suites never having run.
+- **Scope**: the maintainer's own PRs only (SKILL.md, "Using gh on rook/*
+  repos"), and cancelling the runs that PR's own events started is part
+  of that. Never a mergify backport, even one SKILL.md's exception 1 lets
+  you fix: its automerge rule in `.mergify.yml` requires the gated jobs'
+  `check-success`, which a skipped job never reports.
+- When the maintainer says to apply or keep `skip-ci` on a PR, or to run
+  its suites, that instruction holds over the verdict.
+- The turn reports each label change with its verdict, the paths behind
+  an `ineligible` included, and each run it cancelled.
 
 ## rook AI guidelines
 

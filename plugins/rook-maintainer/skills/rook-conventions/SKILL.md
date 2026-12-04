@@ -127,15 +127,17 @@ DCO sign-off is what attests to oversight there
 
 Read-only `gh` (issues, PRs, Actions runs and logs) is unrestricted.
 Writes: `gh` may open new issues and PRs, and may modify or close only
-items the operating maintainer opened. It MUST NOT modify (edit, comment
+items the operating maintainer opened — cancelling or re-running the
+Actions runs of such a PR included. It MUST NOT modify (edit, comment
 on, label, close, reopen) any issue or PR opened by or assigned to another
 user — even with write permission. On conflict (own item, assigned to
 someone else) the MUST NOT wins: stop and ask.
 
 Four sanctioned exceptions, all approval-gated:
 
-1. Fixing a mergify-opened backport PR of a PR the maintainer authored
-   (`references/backport-labels.md`).
+1. Fixing a mergify-opened backport PR of a PR the maintainer authored:
+   the force-push, and the removal of mergify's `conflicts` label once the
+   pushed branch is clean (`references/backport-labels.md`).
 2. `rook-code-review` review posting — a review the maintainer
    explicitly asked to post; each comment approved in-session.
    Mechanics, including the COMMENT-only rule, live in that

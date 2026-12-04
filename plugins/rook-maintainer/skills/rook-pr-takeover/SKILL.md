@@ -86,9 +86,9 @@ a local branch.
    from the supersede worktree — the commits cherry-picked in step 1 are the
    contributor's, so the worktree carries their text by construction
    (SKILL.md "Authority order").
-4. Push the branch to the fork and open the draft PR — a real
-   `git push <fork>` + `gh pr create` (draft, from fork, assigned to me,
-   truthful checklist, AI disclosure). The body credits the source:
+4. Push the branch to the fork and open the PR — a real
+   `git push <fork>` + `gh pr create`, per rook-conventions
+   `references/pull-requests.md` "Opening a PR". The body credits the source:
    "Supersedes #<n> by @<author>; commits carried forward with corrected
    messages" — authorship remains theirs in git.
 5. Immediately close the original PR with a comment pointing to the

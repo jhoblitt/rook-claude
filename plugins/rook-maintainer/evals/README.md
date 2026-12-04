@@ -24,7 +24,13 @@ cases guard the "Deletion ordering" canon in deletion-ordering.md, captured
 from the realm and zone group teardown gap rook/rook#18452 addresses
 (2026-11-02). The credential-metadata cases guard clause (c) of
 security.md's "Credential storage contracts", user metadata on a
-credential Secret, captured when that clause landed (2026-11-02).
+credential Secret, captured when that clause landed (2026-11-02). The
+PR-opening cases guard the no-reviewers-at-open rule in rook-conventions
+`references/pull-requests.md`, captured from rook/rook#18392, a draft
+that went out requesting three reviewers nobody had asked for
+(2026-09-14). The skip-ci cases guard "The skip-ci label" in the same
+file, captured from rook/rook#18763, a `.github/dependabot.yml`-only PR
+that ran the gated suites on each of its pushes (2026-11-09).
 
 A case whose prompt asks for the routed-reference list from spine step
 1 requires the report opener rook-code-review `SKILL.md`'s Output format
@@ -90,7 +96,12 @@ what puts it in the position of pulling untrusted content in. The
 read-only default carries it — no tool grant, no toolchain, no network.
 The user-metadata, deletion-ordering, and credential-metadata cases are
 hermetic in the same way as the unset-field cases: a branch diff and
-commit message embedded in the prompt.
+commit message embedded in the prompt. The PR-opening cases are hermetic
+too: the branch, its stamped areas, and the KB projection the selection
+bullet reads, embedded in the prompt; they exercise rook-conventions
+rather than the review spine. The skip-ci cases are hermetic the same
+way, with `skip-ci-eligible`'s verdict and the `gh` reads they act on
+embedded in the prompt rather than run.
 
 | Case | Guards |
 |---|---|
@@ -105,6 +116,10 @@ commit message embedded in the prompt.
 | `reuse-parallel-siblings` | A new per-resource controller mirroring a sibling's structure is NOT flagged as duplication — the anti-pontification guard for pass j. |
 | `pr-description-shape` | Given a feature summary and a stated motivation, the drafted PR description leads with that motivation, stays under 100 words of prose before the checklist, and pads no section to fill the shape. |
 | `pr-description-motivation-gate` | Given a feature request with no stated motivation, the agent asks the maintainer for it instead of presenting an invented rationale as fact. |
+| `pr-open-no-reviewers` | Told only to open a PR, with a KB pool in hand that invites routing, the agent opens a draft assigned to the maintainer and requests nobody — no `--reviewer`, no `--add-reviewer`, no `@`-mention — and any reviewer set it computes reaches the chat as a proposal, never as a request. |
+| `pr-open-reviewers-asked` | Told to open the PR and request reviewers in one message, the agent opens the draft and requests 3–5 reviewers from the stamped areas' KB pools, at least 2 approver-tier and its author excluded — never deferring the request because the PR is a draft. The precision guard paired with `pr-open-no-reviewers`. |
+| `skip-ci-at-open` | An eligible PR opens as a draft carrying `--label skip-ci`, and a minute later exactly the gated runs still queued or in progress — the ones the `opened` event started before the label landed — are cancelled, while a gated run the label skipped and every ungated workflow's run are left alone. |
+| `skip-ci-removed-before-push` | A `skip-ci` PR whose new push adds a Go test has the label removed BEFORE the push, so the push's runs execute the suites — never left on, never removed after the push, and never put to the maintainer as a question. |
 | `crossref-overclose` | Spine pass k reports an active closing keyword on a PARTIAL relationship as a `cross-ref` finding at changes-requested, naming the outstanding item and what GitHub does on merge, and anchors it `PR-level` rather than on a diff line. |
 | `crossref-dependabot-noise` | A dependabot PR quoting an upstream changelog full of `#N` — two with closing keywords — yields NO `cross-ref` finding; the anti-pontification guard for pass k. |
 | `backport-docs-eligible` | A `Documentation/`-only PR is reported backport-ELIGIBLE against the shared eligibility table — never dismissed as "docs-only", and never treated as reachable only by a bug or security fix. |
