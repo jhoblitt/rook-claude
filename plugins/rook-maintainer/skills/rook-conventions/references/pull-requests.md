@@ -42,9 +42,22 @@ messages rather than growing the description.
   claims is rook-code-review `references/docs-sync.md`.
 - Experimental / instrumentation-only / not-yet-intended-to-land PRs get the
   `do-not-merge` label at open (best-effort).
-- Reviewer selection — at open, or on a later bare "assign/request
-  reviewers" — is rook-triage's `references/routing.md`, "Selection (per
-  item)", fed its inputs directly: stamp `areas` with
+- Open with **no reviewers requested**: no `--reviewer` on `gh pr create`,
+  no `gh pr edit --add-reviewer` after it, and no `@`-mention of a would-be
+  reviewer in the title or body. A review request notifies
+  the people it names when it is made, so it waits for the same explicit
+  instruction a comment does (SKILL.md, "Posting GitHub comments requires
+  an explicit instruction") — the maintainer asking for reviewers on that
+  PR, usually when they mark it ready for review. An instruction to open
+  the PR is not one. Removing a request does not recall its notification:
+  rook/rook#18392 opened as a draft requesting three reviewers nobody had
+  asked for, lost them 45 minutes later, and requested the same three the
+  next day when it went ready for review.
+- Reviewer selection runs when the maintainer asks for reviewers — a bare
+  "assign/request reviewers" included — and may run earlier to report a
+  proposed set in chat, which requests nobody. It is rook-triage's
+  `references/routing.md`, "Selection (per item)", fed its inputs
+  directly: stamp `areas` with
   `bash "${CLAUDE_PLUGIN_ROOT}/tools/run.sh" rt-analyze areas --stdin` over
   the changed paths, score against the KB's roster and those areas'
   maintainers only —
