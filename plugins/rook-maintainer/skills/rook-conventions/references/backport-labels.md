@@ -112,7 +112,7 @@ PR" — the reset to the fetched head and the pinned lease included — with the
 `rook/*` remote standing in for the fork.
 
 Two defects survive a clean-looking cherry-pick, and no linter catches either.
-Both checks below read `origin/release-X.Y`, so `git fetch origin` first, as
+Every check below reads `origin/release-X.Y`, so `git fetch origin` first, as
 under "Applying the label".
 
 Content can outrun the branch's tooling: a backported doc that names a make
@@ -159,3 +159,28 @@ surfaced as a cherry-pick conflict.
 And a file the source PR only MODIFIED that appears as a NEW file in the
 backport means the commit creating it never landed here — drop that commit
 instead of carrying a dead file.
+
+Last, the `conflicts` label. Mergify applies it to a backport whose
+cherry-pick conflicted, and nothing removes it when the branch is fixed,
+so it goes on telling reviewers and triage that the PR is unresolved —
+rook/rook#18921 kept it until the maintainer took it off by hand. Before
+the push, confirm no conflict marker survives on an added line; only the
+opening and closing markers are matched, since a markdown setext
+underline is the same seven `=` as the separator:
+
+```sh
+git diff origin/release-X.Y...HEAD | grep -E '^\+(<{7}|>{7})( |$)'
+```
+
+A hit means the fix is not done: resolve it, and push nothing until the
+check prints nothing. Once it does, push; once the push has landed,
+remove the label in the same turn. A rejected push leaves the label on:
+
+```sh
+gh pr edit <backport-pr> -R rook/rook --remove-label conflicts
+```
+
+The removal rides the push's authorization (SKILL.md, "Using gh on rook/*
+repos", exception 1). The label gates nothing — rook's `.mergify.yml`
+automerge rules do not read it — so leaving it stale costs the PR's
+visible state, not its merge.
