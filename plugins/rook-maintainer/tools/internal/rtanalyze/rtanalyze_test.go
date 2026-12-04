@@ -208,6 +208,8 @@ func TestAreasFor(t *testing.T) {
 		{"pkg/operator/ceph/object/cosi/driver.go", "object-cosi"},
 		{"pkg/daemon/ceph/rgw/admin.go", "object"},
 		{"pkg/operator/ceph/object/bucket/provisioner.go", "object,object-bucket-claims"},
+		{"deploy/olm/assemble/objectbucket.io_objectbucketclaims.yaml", "object-bucket-claims"},
+		{"deploy/olm/assemble/objectbucket.io_objectbuckets.yaml", "object-bucket-claims"},
 		{"pkg/operator/ceph/cluster/mgr/dashboard.go", "ceph-dashboard,ceph-mgr"},
 		{"pkg/operator/ceph/cluster/osd/osd.go", "ceph-osd"},
 		{"pkg/daemon/ceph/osd/volume.go", "ceph-osd"},
@@ -271,6 +273,8 @@ func TestZeroGroupsClaimEveryDeliberateClass(t *testing.T) {
 		},
 		{[]string{"deploy/examples/cluster.yaml"}, []string{"deploy/examples generic manifests (deliberately unbucketed)"}},
 		{[]string{"README.md"}, []string{"repo meta files (deliberately unbucketed)"}},
+		{[]string{".github/dependabot.yml"}, []string{"repo meta files (deliberately unbucketed)"}},
+		{[]string{".vscode/settings.json"}, []string{"repo meta files (deliberately unbucketed)"}},
 		{
 			[]string{"README.md", "deploy/examples/cluster.yaml"},
 			[]string{

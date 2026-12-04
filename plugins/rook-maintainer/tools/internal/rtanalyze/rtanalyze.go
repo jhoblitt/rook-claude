@@ -87,6 +87,7 @@ var repoMeta = map[string]bool{
 	"OWNERS.md": true, "SECURITY.md": true, "LICENSE": true,
 	".gitignore": true, ".github/PULL_REQUEST_TEMPLATE.md": true,
 	"mkdocs.yml": true, "CONTRIBUTING.md": true, "AGENTS.md": true,
+	".github/dependabot.yml": true,
 }
 
 // codegen is docs-sync.md's generated set minus the paths the table already
@@ -222,6 +223,11 @@ func AreasFor(p string) map[string]bool {
 		if strings.Contains(p, "/bucket/") {
 			out["object-bucket-claims"] = true
 		}
+	}
+	// The hand-edited OB/OBC CRD sources, which build/crds/build-crds.sh copies
+	// into the generated CRDs codegen leaves unbucketed.
+	if strings.HasPrefix(p, "deploy/olm/assemble/objectbucket.io_") {
+		out["object-bucket-claims"] = true
 	}
 	if strings.HasPrefix(p, "pkg/operator/ceph/cluster/mon/") {
 		out["ceph-mon"] = true
@@ -708,7 +714,7 @@ var zeroGroups = []struct {
 	}},
 	{"repo meta files (deliberately unbucketed)", func(paths []string) bool {
 		for _, p := range paths {
-			if repoMeta[p] || strings.HasPrefix(p, ".docs/") {
+			if repoMeta[p] || hasAnyPrefix(p, ".docs/", ".vscode/") {
 				return true
 			}
 		}
