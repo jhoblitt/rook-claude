@@ -10,6 +10,14 @@ through the launcher, which builds it on first use:
 bash "${CLAUDE_PLUGIN_ROOT}/tools/run.sh" <tool> [args...]
 ```
 
+The launcher builds from the directory it sits in and never reads
+`CLAUDE_PLUGIN_ROOT`. The variable is only how these files spell the plugin
+root: the harness expands `${CLAUDE_PLUGIN_ROOT}` in a `SKILL.md` it loads,
+but a reference read from disk carries it verbatim, and the shell commands
+run in does not set it. Before running a command copied from a reference,
+replace it with the plugin root — the directory holding `skills/` and
+`tools/`, two levels above a loaded skill's base directory.
+
 The launcher fails loud — a non-zero exit is a real failure, never an empty
 result, since a silent no-op would read as "no dead links", "no invalid
 actions", "empty dashboard".

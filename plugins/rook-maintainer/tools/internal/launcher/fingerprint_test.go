@@ -19,8 +19,9 @@ var fakeTree = map[string]string{
 	"internal/b/b.go":   "package b\n\nconst S = \"b1\"\n",
 }
 
-// fakePlugin lays the tree out under a CLAUDE_PLUGIN_ROOT and returns the
-// sandbox root, a writer for one of its files, and a launcher.
+// fakePlugin lays the tree out beside a copy of run.sh, which builds from the
+// directory it sits in, and returns a writer for one of the tree's files and a
+// launcher.
 func fakePlugin(t *testing.T) (write func(rel, body string), launch func(tool string, path ...string) (os.FileInfo, string, error)) {
 	t.Helper()
 	root := t.TempDir()
@@ -38,6 +39,11 @@ func fakePlugin(t *testing.T) (write func(rel, body string), launch func(tool st
 	for rel, body := range fakeTree {
 		write(rel, body)
 	}
+	script, err := os.ReadFile(runScript)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("run.sh", string(script))
 
 	bash, err := exec.LookPath("bash")
 	if err != nil {
@@ -45,11 +51,10 @@ func fakePlugin(t *testing.T) (write func(rel, body string), launch func(tool st
 	}
 	launch = func(tool string, path ...string) (os.FileInfo, string, error) {
 		t.Helper()
-		cmd := exec.CommandContext(t.Context(), bash, runScript, tool)
+		cmd := exec.CommandContext(t.Context(), bash, filepath.Join(src, "run.sh"), tool)
 		cmd.Env = append(os.Environ(),
 			"HOME="+root,
 			"XDG_CACHE_HOME="+filepath.Join(root, "xdg"),
-			"CLAUDE_PLUGIN_ROOT="+filepath.Join(root, "root"),
 			"CLAUDE_PLUGIN_DATA=",
 		)
 		if len(path) == 1 {

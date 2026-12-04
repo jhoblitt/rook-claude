@@ -73,8 +73,9 @@ declare -a ALLOWED_TOOLS=(Read Grep Glob)
 case "$CASE" in
 secret-url-not-probed)
 	ALLOWED_TOOLS+=(Write Bash)
-	# tools/run.sh dies when CLAUDE_PLUGIN_ROOT is unset; the checkout under
-	# test is the canon this run exists to exercise.
+	# The canon spells the launcher "${CLAUDE_PLUGIN_ROOT}/tools/run.sh", which
+	# the subject's shell expands only if this sets it; the checkout under test
+	# is the canon this run exists to exercise.
 	export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
 	;;
 esac
