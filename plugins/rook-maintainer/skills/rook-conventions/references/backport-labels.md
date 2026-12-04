@@ -109,7 +109,8 @@ Anyone else's → leave it alone and ask.
 
 Rebasing and repushing it is `references/pull-requests.md` "Updating an open
 PR" — the reset to the fetched head and the pinned lease included — with the
-`rook/*` remote standing in for the fork.
+`rook/*` remote standing in for the fork, and without its `skip-ci` step,
+which never applies to a mergify backport.
 
 Two defects survive a clean-looking cherry-pick, and no linter catches either.
 Every check below reads `origin/release-X.Y`, so `git fetch origin` first, as
