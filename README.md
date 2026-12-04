@@ -197,7 +197,8 @@ flowchart TD
         B1A["rt-analyze --brief: buckets, the roster from CODE-OWNERS, flags"] --> B5
         B2["gh issue list export, one call"] --> B2I
         B2I["rt-issues --brief: buckets by label-map.md, flags"] --> B2R
-        B2R["issue truncation re-count, width 8"] --> B5
+        B2R["issue truncation re-count, width 8:<br/>the complete comment list of each full page"] --> B2C
+        B2C["rt-issues --comments: counts those issues from<br/>their complete lists, rewrites the brief"] --> B5
         B3["identity sweep: each login-less identity through its sample sha,<br/>gh api commits at width 8"] --> B4
         B1 --> B4
         B4["merge-commit join for what GitHub cannot map,<br/>once rt_prs.jsonl is in"] --> B3G

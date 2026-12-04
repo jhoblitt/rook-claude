@@ -3,8 +3,9 @@
 #
 #   run.sh <tool> [args...]
 #
-# The launcher contract -- fail-loud, and which variable selects the binary
-# cache -- is skills/rook-conventions/references/plugin-tools.md.
+# The launcher contract -- fail-loud, where it finds the tools, and which
+# variable selects the binary cache -- is
+# skills/rook-conventions/references/plugin-tools.md.
 # Unlike hooks/webfetch-guard.sh, which must get out of the way when it cannot
 # build, every failure path here prints to stderr and exits non-zero.
 #
@@ -21,11 +22,16 @@ die() {
 tool=$1
 shift
 
-src="${CLAUDE_PLUGIN_ROOT:-}/tools"
-[ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || die "CLAUDE_PLUGIN_ROOT is unset"
+# Where the tools are is the contract cited above. Builtins only, because a
+# machine without Go may lack dirname as well.
+case "${BASH_SOURCE[0]}" in
+*/*) here=${BASH_SOURCE[0]%/*} ;;
+*) here=. ;;
+esac
+src=$(cd "$here" && pwd -P) || die "cannot locate the tools directory"
 [ -d "$src/cmd/$tool" ] || die "unknown tool '$tool' (no $src/cmd/$tool)"
 
-# Binaries live in the per-plugin data directory, never in CLAUDE_PLUGIN_ROOT:
+# Binaries live in the per-plugin data directory, never in the plugin tree:
 # the cache is a per-version directory that moves on every update and can be
 # reaped mid-session. Data outlives versions, so the staleness check below is
 # all that ties a cached binary to the sources of the version now installed.
@@ -55,7 +61,7 @@ bin="$data/$tool"
 # This is an identity check, not a tamper boundary. The stamp sits in the same
 # user-writable directory as the binary, so whoever can plant one can rewrite
 # the other; a real boundary would have to keep the expected value somewhere
-# the launcher's inputs are not, such as inside CLAUDE_PLUGIN_ROOT.
+# the launcher's inputs are not, such as inside the plugin tree.
 #
 # The sources are a tree, so the flat `cat "$src"/*.go` of
 # hooks/webfetch-guard.sh will not do. -print0, sort -z and xargs -0 are GNU

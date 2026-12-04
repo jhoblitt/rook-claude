@@ -25,7 +25,8 @@
    "window_months": 24,
    "now": "2026-08-01T00:00:00Z",
    "cutoff": "2024-07-31T00:00:00Z",
-   "skipped_logins": 1
+   "skipped_logins": 1,
+   "recounted": 0
   }
  },
  "flags": [

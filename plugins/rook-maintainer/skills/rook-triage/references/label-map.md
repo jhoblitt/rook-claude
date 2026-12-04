@@ -41,7 +41,7 @@ too.
 | RGW daemon config paths | `object` | `ceph-rgw` |
 | multisite paths | `object-multisite` | `object-multisite` |
 | COSI paths | `object-cosi` | `object-cosi` |
-| OBC paths | `object-bucket-claims` | `object-bucket-claims` |
+| OBC paths, and the OB/OBC CRD sources `deploy/olm/assemble/objectbucket.io_*` | `object-bucket-claims` | `object-bucket-claims` |
 | `pkg/operator/ceph/cluster/mon/**` | `ceph-mon` | `ceph-mon` |
 | `pkg/operator/ceph/cluster/osd/**`, `pkg/daemon/ceph/osd/**` | `ceph-osd` | `ceph-osd` |
 | `pkg/operator/ceph/cluster/mgr/**` | `ceph-mgr` | `ceph-mgr` |
@@ -69,8 +69,9 @@ all, since it fires constantly. Reading a stamped `areas` value as a label
 proposal is wrong on those; translate through this table.
 
 Deliberately unbucketed (no area label): generic `deploy/examples/**` edits,
-repo-meta files (root markdown, `.mergify.yml`, templates, CODE-OWNERS,
-`.docs/**` — the set `repoMeta` in `internal/rtanalyze` plus that prefix),
+repo-meta files (root markdown, `.mergify.yml`, `.github/dependabot.yml`,
+templates, CODE-OWNERS, `.docs/**`, `.vscode/**` — the set `repoMeta` in
+`internal/rtanalyze` plus those two prefixes),
 and the generated artifacts the set `codegen` beside it enumerates
 (rook-code-review's `references/docs-sync.md` says what emits them) — the
 `deploy/charts/**` and `Documentation/**` rows above do not apply to them.

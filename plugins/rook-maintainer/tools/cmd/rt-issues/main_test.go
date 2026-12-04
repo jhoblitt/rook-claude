@@ -115,3 +115,50 @@ func TestMissingRequiredArgumentIsAUsageError(t *testing.T) {
 		t.Errorf("stderr does not name the missing argument:\n%s", text)
 	}
 }
+
+func TestCommentsReplaceTheExportedPage(t *testing.T) {
+	for _, tc := range []struct {
+		name, record string
+		wantCode     int
+		want         string
+	}{
+		{
+			name: "a re-counted commenter is credited",
+			record: `{"number":1,"comments":[{"author":{"login":"mallory"},"createdAt":"2026-07-01T00:00:00Z"},` +
+				`{"author":{"login":"trent"},"createdAt":"2026-07-02T00:00:00Z"}]}`,
+			want: `"trent": 1`,
+		},
+		{
+			name:     "an issue the export lacks fails the run",
+			record:   `{"number":2,"comments":[]}`,
+			wantCode: 1,
+			want:     "re-counted issue(s) not in the export: [2]",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "comments.jsonl")
+			if err := os.WriteFile(path, []byte(tc.record+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			out := filepath.Join(dir, "out.json")
+			code, _, stderr := mine(t, "--comments", path, "--out", out)
+			if code != tc.wantCode {
+				t.Fatalf("exit = %d, want %d\n%s", code, tc.wantCode, stderr)
+			}
+			if tc.wantCode != 0 {
+				if !strings.Contains(stderr, tc.want) {
+					t.Errorf("stderr does not explain the failure:\n%s", stderr)
+				}
+				return
+			}
+			doc, err := os.ReadFile(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(doc), tc.want) {
+				t.Errorf("the document does not credit the re-counted commenter:\n%s", doc)
+			}
+		})
+	}
+}

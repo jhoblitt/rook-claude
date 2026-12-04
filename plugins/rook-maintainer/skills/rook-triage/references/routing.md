@@ -4,7 +4,7 @@ Rebuilding the KB — its sources, the stages and where judgment is spent,
 the assembler's gates and the schema — is `references/kb-refresh.md`. This
 file is what routing does with the result.
 
-Freshness: warn at phase 0 when the `generated` timestamp is >30 days
+Freshness: warn at phase 0 when the `generated` timestamp is >90 days
 old — the shipped snapshot's counts like any mined kb; never block. Absent
 KB: seed from the skill's snapshot first
 (`cp "${CLAUDE_PLUGIN_ROOT}/skills/rook-triage/data/kb-snapshot.json" ~/.cache/rook-triage/kb.json`);

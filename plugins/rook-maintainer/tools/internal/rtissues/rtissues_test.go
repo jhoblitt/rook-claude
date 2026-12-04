@@ -3,8 +3,10 @@ package rtissues
 import (
 	"encoding/json"
 	"flag"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -157,5 +159,101 @@ func TestTopCapsEachArea(t *testing.T) {
 	csi := doc["data"].(map[string]any)["areas"].(map[string]any)["csi"].(map[string]any)
 	if len(csi) != 2 {
 		t.Errorf("--top 2 kept %d logins: %v", len(csi), csi)
+	}
+}
+
+// The re-count's whole point: a commenter past the exported first page is
+// credited, and the issue stops asking whether its page was truncated — even
+// when its complete list happens to be exactly a page long.
+func TestCompleteCountsThePageTheExportCutOff(t *testing.T) {
+	now, _ := rtanalyze.ParseISO(goldenNow)
+	for _, tc := range []struct {
+		name string
+		full []Comment
+		want []string
+	}{
+		{"longer than a page", append(fullPage(now, "alice"), Comment{Login: "bob", At: now.Add(-time.Hour)}), []string{"alice", "bob"}},
+		{"exactly a page", fullPage(now, "alice"), []string{"alice"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			issues := []Issue{{Number: 3, Author: "zed", Labels: []string{"csi"}, CreatedAt: now, Comments: fullPage(now, "alice")}}
+			if err := Complete(issues, map[int][]Comment{3: tc.full}); err != nil {
+				t.Fatal(err)
+			}
+			doc := mineSynthetic(t, issues, 0)
+			if flags := doc["flags"].([]any); len(flags) != 0 {
+				t.Errorf("a completed issue still flags: %v", flags)
+			}
+			csi := doc["data"].(map[string]any)["areas"].(map[string]any)["csi"].(map[string]any)
+			var got []string
+			for login := range csi {
+				got = append(got, login)
+			}
+			slices.Sort(got)
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("csi credits %v, want %v", got, tc.want)
+			}
+			prov := doc["data"].(map[string]any)["provenance"].(map[string]any)
+			if prov["recounted"] != float64(1) {
+				t.Errorf("provenance.recounted = %v, want 1", prov["recounted"])
+			}
+		})
+	}
+}
+
+// An issue's areas come from its exported labels, so a re-count for an issue
+// the export does not hold has nowhere to be counted.
+func TestCompleteRejectsAnIssueTheExportLacks(t *testing.T) {
+	err := Complete([]Issue{{Number: 1}}, map[int][]Comment{1: nil, 7: nil, 5: nil})
+	if err == nil || !strings.Contains(err.Error(), "[5 7]") {
+		t.Errorf("want the missing numbers named in order, got %v", err)
+	}
+}
+
+func TestLoadComments(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, wantErr string
+		want                map[int]int
+	}{
+		{
+			name: "one record per issue",
+			body: `{"number":3,"comments":[{"author":{"login":"alice"},"createdAt":"2026-07-01T00:00:00Z"},` +
+				`{"author":null,"createdAt":"2026-07-02T00:00:00Z"}]}` + "\n" +
+				`{"number":9,"comments":[]}` + "\n",
+			want: map[int]int{3: 2, 9: 0},
+		},
+		{name: "empty file", body: "", want: map[int]int{}},
+		{name: "no number", body: `{"comments":[]}`, wantErr: "record 1 has no issue number"},
+		{name: "duplicate", body: `{"number":3,"comments":[]}` + "\n" + `{"number":3,"comments":[]}`, wantErr: "issue #3 appears twice"},
+		{
+			name:    "bad timestamp",
+			body:    `{"number":3,"comments":[{"author":{"login":"alice"},"createdAt":"yesterday"}]}`,
+			wantErr: "issue #3 comment 1 createdAt",
+		},
+		{name: "not json", body: `{"number":3,`, wantErr: "record 1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "comments.jsonl")
+			if err := os.WriteFile(path, []byte(tc.body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			full, err := LoadComments(path)
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("want an error containing %q, got %v", tc.wantErr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[int]int{}
+			for n, comments := range full {
+				got[n] = len(comments)
+			}
+			if !maps.Equal(got, tc.want) {
+				t.Errorf("comment counts %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

@@ -1,23 +1,18 @@
 {
   "repo": "rook/rook",
-  "pages_fetched": 48,
-  "counted": 2321,
-  "seen_total": 2400,
-  "oldest_mergedat": "2024-09-09T10:12:50+00:00",
-  "cutoff": "2024-09-08T17:06:20.196306+00:00",
+  "pages_fetched": 52,
+  "counted": 2534,
+  "seen_total": 2600,
+  "oldest_mergedat": "2024-12-04T17:30:01+00:00",
+  "cutoff": "2024-12-03T18:03:18.086956+00:00",
   "cap": 4000,
   "stop_reason": "full page entirely updatedAt-older than cutoff",
   "errors": [],
   "truncations": [
     {
-      "number": 14585,
+      "number": 14976,
       "kind": "reviews",
-      "mergedAt": "2024-09-05T16:56:03Z"
-    },
-    {
-      "number": 14435,
-      "kind": "reviews",
-      "mergedAt": "2024-08-20T18:14:22Z"
+      "mergedAt": "2024-11-19T20:13:03Z"
     }
   ]
 }
