@@ -16,7 +16,8 @@
 // The {data, flags} contract, its flag vocabulary and the rule that nothing
 // here resolves a flag are internal/rtanalyze's; this is the issue-side
 // sibling and shares them by calling it, and it scopes a truncation the way
-// rtanalyze does — to an issue some area counted.
+// rtanalyze does — to an issue some area counted, and never one whose complete
+// comment list Complete supplied.
 //
 // The export it reads carries every issue's title and body. No struct here
 // binds either, so no issue text can reach the output, and nothing here
@@ -25,7 +26,9 @@ package rtissues
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"sort"
 	"strings"
@@ -58,6 +61,9 @@ type Issue struct {
 	Labels    []string
 	CreatedAt time.Time
 	Comments  []Comment
+	// Complete marks Comments as every comment GitHub holds for the issue,
+	// put there by Complete, rather than the export's first page.
+	Complete bool
 }
 
 type Options struct {
@@ -100,10 +106,24 @@ type wireIssue struct {
 	Labels    []struct {
 		Name string `json:"name"`
 	} `json:"labels"`
-	Comments []struct {
-		Author    *wireActor `json:"author"`
-		CreatedAt string     `json:"createdAt"`
-	} `json:"comments"`
+	Comments []wireComment `json:"comments"`
+}
+
+type wireComment struct {
+	Author    *wireActor `json:"author"`
+	CreatedAt string     `json:"createdAt"`
+}
+
+func parseComments(path string, number int, wire []wireComment) ([]Comment, error) {
+	comments := make([]Comment, 0, len(wire))
+	for i, c := range wire {
+		at, err := rtanalyze.ParseISO(c.CreatedAt)
+		if err != nil {
+			return nil, fmt.Errorf("%s: issue #%d comment %d createdAt: %w", path, number, i+1, err)
+		}
+		comments = append(comments, Comment{Login: c.Author.login(), At: at})
+	}
+	return comments, nil
 }
 
 // ExportCommand is the command line whose output Load reads: the wire structs
@@ -136,23 +156,80 @@ func Load(path string) ([]Issue, error) {
 		for _, l := range w.Labels {
 			issue.Labels = append(issue.Labels, l.Name)
 		}
-		for i, c := range w.Comments {
-			cat, err := rtanalyze.ParseISO(c.CreatedAt)
-			if err != nil {
-				return nil, fmt.Errorf("%s: issue #%d comment %d createdAt: %w",
-					path, w.Number, i+1, err)
-			}
-			issue.Comments = append(issue.Comments, Comment{Login: c.Author.login(), At: cat})
+		if issue.Comments, err = parseComments(path, w.Number, w.Comments); err != nil {
+			return nil, err
 		}
 		issues = append(issues, issue)
 	}
 	return issues, nil
 }
 
+// LoadComments reads the kb refresh's truncation re-count: JSON Lines, one
+// object per issue in the export's own shape cut down to `number` and
+// `comments`, the comments being every one GitHub holds for that issue.
+//
+// A line with no number, or a number given twice, fails the run: either
+// means the re-count did not write what it claims, and a silently merged
+// half answer is the truncation this input exists to remove.
+func LoadComments(path string) (map[int][]Comment, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	full := map[int][]Comment{}
+	dec := json.NewDecoder(f)
+	for line := 1; ; line++ {
+		var w wireIssue
+		if err := dec.Decode(&w); errors.Is(err, io.EOF) {
+			return full, nil
+		} else if err != nil {
+			return nil, fmt.Errorf("%s: record %d: %w", path, line, err)
+		}
+		if w.Number <= 0 {
+			return nil, fmt.Errorf("%s: record %d has no issue number", path, line)
+		}
+		if _, dup := full[w.Number]; dup {
+			return nil, fmt.Errorf("%s: issue #%d appears twice", path, w.Number)
+		}
+		if full[w.Number], err = parseComments(path, w.Number, w.Comments); err != nil {
+			return nil, err
+		}
+	}
+}
+
+// Complete replaces each listed issue's exported comments with its complete
+// list, so Mine counts them under the same window, author, bot and grammar
+// rules as every other comment and raises no truncation flag for the issue.
+// A number the export does not hold fails the run, since its labels — and so
+// its areas — are known only from the export.
+func Complete(issues []Issue, full map[int][]Comment) error {
+	index := make(map[int]int, len(issues))
+	for i, issue := range issues {
+		index[issue.Number] = i
+	}
+	var missing []int
+	for number, comments := range full {
+		i, ok := index[number]
+		if !ok {
+			missing = append(missing, number)
+			continue
+		}
+		issues[i].Comments = comments
+		issues[i].Complete = true
+	}
+	if len(missing) > 0 {
+		sort.Ints(missing)
+		return fmt.Errorf("re-counted issue(s) not in the export: %v", missing)
+	}
+	return nil
+}
+
 type tally struct {
 	counts     map[string]map[string]int
 	skipped    map[string]bool
 	truncated  []int
+	recounted  int
 	unlabelled int
 	oldest     time.Time
 }
@@ -175,6 +252,9 @@ func Mine(issues []Issue, opts Options) (*Result, error) {
 		if t.oldest.IsZero() || issue.CreatedAt.Before(t.oldest) {
 			t.oldest = issue.CreatedAt
 		}
+		if issue.Complete {
+			t.recounted++
+		}
 		areas := areasOf(issue.Labels, opts.Areas)
 		if len(areas) == 0 {
 			t.unlabelled++
@@ -184,7 +264,7 @@ func Mine(issues []Issue, opts Options) (*Result, error) {
 		if len(participants) == 0 {
 			continue
 		}
-		if len(issue.Comments) == CommentPage {
+		if !issue.Complete && len(issue.Comments) == CommentPage {
 			t.truncated = append(t.truncated, issue.Number)
 		}
 		for _, login := range participants {
@@ -228,6 +308,7 @@ func Mine(issues []Issue, opts Options) (*Result, error) {
 				{Key: "now", Val: iso(opts.Now)},
 				{Key: "cutoff", Val: iso(cutoff)},
 				{Key: "skipped_logins", Val: len(t.skipped)},
+				{Key: "recounted", Val: t.recounted},
 			}},
 		}},
 		{Key: "flags", Val: rtanalyze.FlagArray(flags)},

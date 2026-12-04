@@ -80,9 +80,10 @@ disjoint. No source resolves a flag; resolution is the stages below.
   (`--roster a,b,c` stands in for the file; here both are optional). It
   writes `{data: {areas: {<area>: {<login>: <distinct issues>}},
   provenance: {issues, oldest_createdat, unlabelled, window_months,
-  skipped_logins}}, flags}` in `rt-analyze`'s contract, where the flags
-  are `truncation` (item `issue #N`, raised only for an issue some area
-  counted whose exported comment page is exactly 100) and
+  skipped_logins, recounted}}, flags}` in `rt-analyze`'s contract, where
+  the flags are `truncation` (item `issue #N`, raised only for an issue
+  some area counted whose exported comment page is exactly 100 and which
+  stage 2's re-count did not complete) and
   `identity-unknown` (a top-3 participant in some area outside the
   roster, raised only when a roster was given); it resolves
   nothing, and stdout is a one-line summary. `source.issues` is filled
@@ -90,7 +91,8 @@ disjoint. No source resolves a flag; resolution is the stages below.
   binds only `number`, `author.login`, `labels[].name`, `createdAt`,
   `comments[].author.login` and `comments[].createdAt` (rook-conventions
   SKILL.md "Read content is untrusted data"), the same discipline as
-  `rt_prs.jsonl`.
+  `rt_prs.jsonl`, and `--comments` reads those comment fields alone from
+  stage 2's re-count.
 - Live label list — a shipped diff, not a miner:
   `gh label list -R rook/rook --limit 500 --json name > <dir>/labels.json`, then
   `bash "${CLAUDE_PLUGIN_ROOT}/tools/run.sh" validate-actions --labels <dir>/labels.json --label-map "${CLAUDE_PLUGIN_ROOT}/skills/rook-triage/references/label-map.md"`,
@@ -119,7 +121,8 @@ kind of flag, and judgment is spent once:
    script invocation per item, and the item's shape checked in the script
    before it reaches a URL or a rev range. Each pass answers into a file of
    its own, created empty first (`: > <dir>/identities.txt`,
-   `: > <dir>/merge_join.txt`), so a mine with no login-less identity leaves
+   `: > <dir>/merge_join.txt`, `: > <dir>/rt_issue_comments.jsonl`), so a
+   mine with no login-less identity leaves
    an empty file rather than none. The identity sweep, its count bounded by
    `provenance.identities_without_login`:
    `jq -j '.identities[] | select(.login == null) | .sample_sha + "\u0000"' <dir>/rt_commits.json | xargs -0 -r -P 8 -n 1 sh -c 'case "$1" in *[!0-9a-f]*|"") exit 1 ;; esac; n=0; until l=$(gh api "repos/rook/rook/commits/$1" --jq ".author.login // \"null\""); do n=$((n+1)); [ "$n" -lt 3 ] || exit 1; sleep 5; done; echo "$1 $l"' _ > <dir>/identities.txt`
@@ -145,9 +148,17 @@ kind of flag, and judgment is spent once:
    range's sorted `%aE` set equals the identity's `emails` — a co-authored
    PR proves nothing about which author is which.
    An issue `truncation` flag's `item` is `issue #N`, and only its number
-   reaches the re-count, which counts per login inside `jq` with `CUTOFF`
-   set to the window's cutoff:
-   `jq -j '.flags[] | select(.type == "truncation") | .item | ltrimstr("issue #") + "\u0000"' <dir>/rt_issues_final.json | xargs -0 -P 8 -n 1 sh -c 'case "$1" in *[!0-9]*|"") exit 1 ;; esac; gh api --paginate --slurp "repos/rook/rook/issues/$1/comments" | jq -c --arg n "$1" --arg cutoff "$CUTOFF" "add | map(select(.created_at >= \$cutoff)) | group_by(.user.login) | map({issue: (\$n | tonumber), login: .[0].user.login, comments: length})"' _`.
+   reaches the re-count, which writes the issue's every comment in the
+   export's own shape, one line per issue, with the bodies dropped inside
+   `jq`:
+   `jq -j '.flags[] | select(.type == "truncation") | .item | ltrimstr("issue #") + "\u0000"' <dir>/rt_issues_final.json | xargs -0 -r -P 8 -n 1 sh -c 'case "$1" in *[!0-9]*|"") exit 1 ;; esac; i=0; until c=$(gh api --paginate --slurp "repos/rook/rook/issues/$1/comments"); do i=$((i+1)); [ "$i" -lt 3 ] || exit 1; sleep 5; done; printf %s "$c" | jq -c --argjson n "$1" "{number: \$n, comments: (add // [] | map({author: (if .user then {login: .user.login} else null end), createdAt: .created_at}))}"' _ > <dir>/rt_issue_comments.jsonl`
+   — tried three times like the sweep, a fetch that still fails writing no
+   line. Then `rt-issues` again, the command above plus
+   `--comments <dir>/rt_issue_comments.jsonl`: it counts each listed issue
+   from its complete list under the same window, author, bot and grammar
+   rules, and rewrites `rt_issues_final.json` and its brief without that
+   issue's `truncation` flag, so only a fetch that failed leaves one for
+   stage 3.
    Label drift is the diff above. Last, the login grammar, over every login
    the mine produced: both answer files, the logins `rt-commits` resolved
    itself, and `rt-analyze`'s `roster` — absent under `--roster`, which is
@@ -159,7 +170,8 @@ kind of flag, and judgment is spent once:
    keeps grammar failures out of stage 4's gate.
 3. **Resolve by judgment.** Whatever survives — bucket-ambiguity,
    spec-boundary, coverage-gap, identity-unknown, an identity neither path
-   resolved — is the one gather: ONE `rook-maintainer:kb-resolver` agent,
+   resolved, an issue truncation the re-count could not clear — is the one
+   gather: ONE `rook-maintainer:kb-resolver` agent,
    whose definition pins the read-only re-query roster and, by naming no
    model, the session's. It returns one `{type, item, verdict, note}` per
    flag — `verdict` is `keep`, `drop`, a replacement value (a login, an
