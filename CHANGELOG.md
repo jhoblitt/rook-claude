@@ -1,3 +1,29 @@
+## [0.29.0](https://github.com/jhoblitt/rook-claude/compare/v0.28.1...v0.29.0) (2026-12-04)
+
+### Features
+
+* **rook-conventions:** apply skip-ci to PRs the gated suites cannot exercise ([ae7e9ca](https://github.com/jhoblitt/rook-claude/commit/ae7e9ca122bce40d49404511eec241aaf7506608)), closes [rook/rook#18763](https://github.com/rook/rook/issues/18763) [#156](https://github.com/jhoblitt/rook-claude/issues/156)
+
+### Bug Fixes
+
+* **rook-conventions:** drop mergify's conflicts label after fixing a backport ([6fe1990](https://github.com/jhoblitt/rook-claude/commit/6fe19900bf5b8cfcb49d65a57bd33ca83d14aff7)), closes [rook/rook#18921](https://github.com/rook/rook/issues/18921) [#160](https://github.com/jhoblitt/rook-claude/issues/160)
+* **rook-conventions:** open draft PRs with no reviewers requested ([835b690](https://github.com/jhoblitt/rook-claude/commit/835b6908a33d2913d227731a4468cc40672c5e20)), closes [rook/rook#18392](https://github.com/rook/rook/issues/18392) [#147](https://github.com/jhoblitt/rook-claude/issues/147)
+
+### Refactoring
+
+* **rook-pr-takeover:** point the supersede open step at rook-conventions ([593ac8a](https://github.com/jhoblitt/rook-claude/commit/593ac8a8c0dcc1666da7bd80934f1cdbb8300551))
+
+
+## What's Changed
+* chore(deps): bump actions/setup-go from 7.0.0 to 7.1.0 by @dependabot[bot] in https://github.com/jhoblitt/rook-claude/pull/158
+* feat(rook-conventions): no reviewers at open, skip-ci labeling, conflicts cleanup by @jhoblitt in https://github.com/jhoblitt/rook-claude/pull/161
+
+### Resolved issues
+
+* [#147](https://github.com/jhoblitt/rook-claude/issues/147) rook-conventions: opening a draft PR must not request reviewers; "selection at open" reads as "request at open"
+* [#156](https://github.com/jhoblitt/rook-claude/issues/156) rook-conventions: apply skip-ci to PRs the gated CI suites cannot exercise
+* [#160](https://github.com/jhoblitt/rook-claude/issues/160) rook-conventions: remove mergify's conflicts label after fixing a backport PR
+
 ## [0.28.1](https://github.com/jhoblitt/rook-claude/compare/v0.28.0...v0.28.1) (2026-12-03)
 
 ### Bug Fixes
