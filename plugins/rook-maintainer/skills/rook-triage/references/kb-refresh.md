@@ -122,14 +122,22 @@ kind of flag, and judgment is spent once:
    `: > <dir>/merge_join.txt`), so a mine with no login-less identity leaves
    an empty file rather than none. The identity sweep, its count bounded by
    `provenance.identities_without_login`:
-   `jq -j '.identities[] | select(.login == null) | .sample_sha + "\u0000"' <dir>/rt_commits.json | xargs -0 -P 8 -n 1 sh -c 'case "$1" in *[!0-9a-f]*|"") exit 1 ;; esac; echo "$1 $(gh api "repos/rook/rook/commits/$1" --jq .author.login)"' _ > <dir>/identities.txt`
+   `jq -j '.identities[] | select(.login == null) | .sample_sha + "\u0000"' <dir>/rt_commits.json | xargs -0 -r -P 8 -n 1 sh -c 'case "$1" in *[!0-9a-f]*|"") exit 1 ;; esac; n=0; until l=$(gh api "repos/rook/rook/commits/$1" --jq ".author.login // \"null\""); do n=$((n+1)); [ "$n" -lt 3 ] || exit 1; sleep 5; done; echo "$1 $l"' _ > <dir>/identities.txt`
    — GitHub maps the commit's email itself (a plain gmail address resolved
-   to `parth-gr` on the 2026-09-03 check), and `null` means it cannot. For
+   to `parth-gr` on the 2026-09-03 check), and `null` means it cannot. The
+   `// "null"` is load-bearing: `--jq` prints a null login as an empty
+   line, which the join's worklist below never selects. A lookup is tried
+   three times; one that still fails writes no line and makes `xargs` exit
+   non-zero. Do not re-run the sweep: what three tries did not clear —
+   expired auth, an exhausted quota, a SHA GitHub will not serve — a re-run
+   will not either. The file then runs short of
+   `provenance.identities_without_login`, and each missing `sample_sha` is
+   an identity neither path resolves, for stage 3. For
    those, once the walk is in, the merge-commit join. It runs after the
    sweep, whose `<sha> null` lines are its worklist — only a login or
    nothing comes back per identity, and the address comparison is a shell
    predicate, so no address enters context:
-   `jq -j --rawfile s <dir>/identities.txt '[$s | split("\n")[] | select(endswith(" null")) | split(" ")[0]] as $todo | .identities[] | select(.sample_sha | IN($todo[])) | .sample_sha + "\u0000" + (.emails | if length > 0 then join("\n") else "-" end) + "\u0000"' <dir>/rt_commits.json | xargs -0 -P 8 -n 2 sh -c 'case "$1" in *[!0-9a-f]*|"") exit 1 ;; esac; m=$(git -C <rook-checkout> log --first-parent --ancestry-path --merges --reverse --format=%H "$1..origin/master" | head -1); [ -n "$m" ] || exit 0; n=$(git -C <rook-checkout> log -1 --format=%s "$m" | sed -n "s/^Merge pull request #\([0-9]*\).*/\1/p"); [ -n "$n" ] || exit 0; [ "$(git -C <rook-checkout> log --format=%aE "$m^1..$m^2" | tr "[:upper:]" "[:lower:]" | sort -u)" = "$(printf %s "$2" | tr "[:upper:]" "[:lower:]" | sort -u)" ] || exit 0; l=$(jq -r --argjson n "$n" "select(.number == \$n) | .author.login // empty" <dir>/rt_prs.jsonl); [ -n "$l" ] && echo "$1 $l"' _ > <dir>/merge_join.txt`
+   `jq -j --rawfile s <dir>/identities.txt '[$s | split("\n")[] | select(endswith(" null")) | split(" ")[0]] as $todo | .identities[] | select(.sample_sha | IN($todo[])) | .sample_sha + "\u0000" + (.emails | if length > 0 then join("\n") else "-" end) + "\u0000"' <dir>/rt_commits.json | xargs -0 -r -P 8 -n 2 sh -c 'case "$1" in *[!0-9a-f]*|"") exit 1 ;; esac; m=$(git -C <rook-checkout> log --first-parent --ancestry-path --merges --reverse --format=%H "$1..origin/master" | head -1); [ -n "$m" ] || exit 0; n=$(git -C <rook-checkout> log -1 --format=%s "$m" | sed -n "s/^Merge pull request #\([0-9]*\).*/\1/p"); [ -n "$n" ] || exit 0; [ "$(git -C <rook-checkout> log --format=%aE "$m^1..$m^2" | tr "[:upper:]" "[:lower:]" | sort -u)" = "$(printf %s "$2" | tr "[:upper:]" "[:lower:]" | sort -u)" ] || exit 0; l=$(jq -r --argjson n "$n" "select(.number == \$n) | .author.login // empty" <dir>/rt_prs.jsonl); [ -n "$l" ] && echo "$1 $l"' _ > <dir>/merge_join.txt`
    — the first merge on `origin/master`'s own first-parent chain that
    descends from the sample sha names the PR (a merge forged inside a
    contributor's branch is off that chain), the answer is that PR's
