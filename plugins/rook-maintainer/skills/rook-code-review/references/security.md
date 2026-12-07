@@ -192,14 +192,49 @@ same field.
 
 ## Vulnerability classes (rook-specific)
 
-- **CR fields are untrusted input.** Anyone with CR create rights feeds
-  strings into the operator. Trace new/changed CR fields into:
+- **Operator inputs are untrusted unless the operator alone writes them.**
+  CR fields are one source among several. Treat as untrusted every value
+  the diff reads from:
+  - CR `spec` fields — anyone with create or update rights on the CR
+    feeds strings into the operator;
+  - `status` fields, which a separate RBAC rule on the status subresource
+    can grant;
+  - labels and annotations on Nodes and Pods, which a kubelet or a
+    workload's owner sets;
+  - ConfigMaps and Secrets the operator finds by name or by label, above
+    all outside its own namespace, and result objects written by a job or
+    sidecar that runs with fewer rights than the operator;
+  - values read back from Ceph: the mon config database, the names of
+    pools, images, users and filesystems, labels on devices;
+  - in external mode, anything the other cluster supplies: endpoints,
+    user names, monitor addresses.
+
+  Trace each new or changed value into these sinks:
   - exec argv (`ceph`, `radosgw-admin`, `rbd` invocations) — injection and
     argument-splitting; values must be passed as discrete args, never
-    concatenated into shell strings;
+    concatenated into shell strings. Discrete is not enough: these CLIs,
+    like most, parse an argument that begins with `-` as an option. A
+    value the user controls follows `--` where the CLI honours it, or is
+    validated to reject a leading dash; otherwise it is option injection;
   - URLs/endpoints (SSRF-shaped reach from the operator's network position);
   - file paths (path traversal into mounts/config dirs);
-  - JSON/YAML templating (structure injection).
+  - structured text in any format with metacharacters (structure
+    injection): JSON and YAML; INI — `ceph.conf`, assimilate-conf input —
+    where a newline in a key or a value starts a new line or section;
+    CRUSH map text; `sed` and `awk` programs; shell heredocs and `bash -c`
+    strings in container commands and probes. Name the format's
+    metacharacters (newline, `]`, quotes, `$`, backtick) and the escaping
+    or validation that removes them before the value is written;
+  - container environment: `env`, `envFrom`, a generated process
+    environment;
+  - pod spec fragments: image, command, args, probes, volumes;
+  - `text/template` output that becomes a manifest.
+
+  For each new value that reaches a sink, the report names who can write
+  it and what validates it before the sink. Where the consumer is a
+  **privileged consumer** — a container that is privileged, mounts host
+  paths, or holds an admin keyring or a ServiceAccount that can read
+  Secrets, create pods or exec into them — the default grade is blocker.
 - **Secret-leak check (first-class).** For every **secret-tainted value**
   (What counts as a secret, above) the diff touches, trace it into
   observable channels and flag any print:
