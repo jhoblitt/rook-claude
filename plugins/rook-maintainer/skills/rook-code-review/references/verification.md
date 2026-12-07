@@ -162,7 +162,8 @@ not done, which is why these apply to verdicts and never to candidates:
 - **Speculative DoS / missing-hardening** observations, and lowered bars for
   test-only code (a test may take shortcuts production code may not). A
   miss of least-privilege.md is not missing hardening: that file reports
-  it.
+  it. Nor is a miss of go-review.md's "Bounded waits" speculative DoS:
+  the stall needs only a peer that stops answering.
 
 "Missing tests" IS reportable — rook expects unit tests with code changes —
 but calibrate: a bugfix with no regression test is changes-requested; a

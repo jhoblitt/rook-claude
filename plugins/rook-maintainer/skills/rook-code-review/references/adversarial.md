@@ -104,6 +104,8 @@ check the code survives it:
   resources.)
 - **Degraded Ceph**: mons in flux, OSDs flapping, RGW returning 5xx/timeouts
   — do new calls retry/timeout sanely, or wedge/hot-loop the reconcile?
+  (go-review.md's "Bounded waits" owns the deadline and read-limit check
+  every mode runs.)
 - **Staleness/races**: decisions computed from a read used after writes;
   concurrent reconciles of related CRs (store + user + bucket); watch events
   arriving out of order; per-cluster work funnelled through process-wide

@@ -8,7 +8,7 @@ The branch also carries the new kind's types, the regenerated CRD and
 codegen artifacts, RBAC, the helm and `Documentation/` updates, unit
 tests, and a `PendingReleaseNotes.md` entry; those hunks are elided from
 this excerpt. The elided types mark `spec.zoneGroup` and `spec.groupID`
-immutable (`self == oldSelf`). On the target branch the
+required and immutable (`self == oldSelf`). On the target branch the
 CephObjectZoneGroup controller already holds a finalizer and, while
 deleting, blocks on the dependents `CephObjectZoneGroupDependents`
 returns, reporting them through
