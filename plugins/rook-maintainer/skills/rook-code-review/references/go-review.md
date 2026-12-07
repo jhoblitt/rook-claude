@@ -49,6 +49,13 @@ Match the incumbent, not an external style guide:
 - **Sentinel comparison**: string-matching errors (`strings.Contains(err
   .Error(), "NoSuchBucket")`) where typed sentinels exist (`errors.Is`,
   `kerrors.IsNotFound`, `admin.Err*` — see ceph-object.md).
+- **Bounded waits**: several clusters share one operator process, and
+  often one worker, so a call that never returns stalls all of them.
+  Honouring cancellation ("Contexts" above) is not enough: every network
+  call, exec and dial on a reconcile path has a deadline, and a call that
+  misses both is one finding. A response body is read through a limit
+  (`io.LimitReader`), and a loop or requeue interval taken from a CR has
+  a floor. A miss is changes-requested (`bug`).
 - **Process-wide state in per-cluster code** is a decision-magnitude
   trigger, not an idiom finding: architecture.md's "Clusters reconcile in
   parallel" owns what counts, the checks, the bar, and the grade.
