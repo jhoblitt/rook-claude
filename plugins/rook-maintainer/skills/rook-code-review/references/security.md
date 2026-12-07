@@ -217,7 +217,11 @@ same field.
     like most, parse an argument that begins with `-` as an option. A
     value the user controls follows `--` where the CLI honours it, or is
     validated to reject a leading dash; otherwise it is option injection;
-  - URLs/endpoints (SSRF-shaped reach from the operator's network position);
+  - URLs/endpoints (SSRF-shaped reach from the operator's network
+    position). A credential the operator holds — its ServiceAccount
+    token, a process-wide token, another user's keys — is never sent to
+    an endpoint a CR chooses, and a diff that sends one there is a
+    blocker;
   - file paths (path traversal into mounts/config dirs);
   - structured text in any format with metacharacters (structure
     injection): JSON and YAML; INI — `ceph.conf`, assimilate-conf input —
@@ -254,6 +258,8 @@ same field.
     stdin or a file; env only via `SecretKeyRef`, never a literal
     `EnvVar.Value` (that is a storage contract, above);
   - test output (`t.Logf` of live credentials);
+  - workflow job logs and uploaded artifacts — public on a public
+    repository, so a "collect everything" debug step is a leak;
   - the request line of an HTTP call — a credential in a query parameter
     or a path segment is written to the server's access log and to any
     proxy's. This includes calls a client library makes: read what the
@@ -306,6 +312,13 @@ How a fired check is read is SKILL.md step 1.
 - network-exposure.md — the diff adds a Service, port or socket, or a
   link between daemons or sites, or sets how a credential-bearing
   channel or a security setting defaults, or how a reconcile writes one.
+- external-ownership.md — the diff derives an external object's name
+  from a CR, resolves a reference from a CR by name, adopts, modifies or
+  deletes an external object, or adds or changes a destructive step or
+  the guard in front of one.
+- issued-credentials.md — the diff creates or edits a CephX user, an RGW
+  user or subuser, or the capabilities of either, or issues, rotates or
+  stores a key for one.
 
 ## Contribution-trust signals
 
@@ -314,7 +327,9 @@ Sensitive surfaces — any diff touching these gets the full-attention read:
 - `.github/workflows/**`: `pull_request_target` (runs with secrets against
   fork code — near-always wrong), new secret exposure to PR-triggered jobs,
   `uses:` moved OFF a full-SHA pin, new third-party actions, script
-  injection via `${{ github.event.* }}` interpolation into `run:`.
+  injection via `${{ github.event.* }}` interpolation into `run:`. What
+  CI runs and publishes is github-actions.md's "Trust in what CI runs and
+  publishes".
 - `Makefile`, `build/**`, `tests/scripts/**` (CI executes these),
   Dockerfiles/base images, image references switched to non-official
   registries.

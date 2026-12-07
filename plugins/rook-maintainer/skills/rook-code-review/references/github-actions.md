@@ -1,8 +1,10 @@
 # GitHub Actions workflow review
 
 Triggers: `.github/workflows/**`, `.mergify.yml`, scripts invoked by
-workflows. Security angle (secrets, pull_request_target, injection) lives in
-`security.md`; this file owns correctness and convention.
+workflows. The trust signals live in `security.md`'s contribution-trust pass
+(its `.github/workflows/**` bullet); this file owns correctness and
+convention, and what CI runs and publishes ("Trust in what CI runs and
+publishes" below).
 
 ## The oracle rule is inverted here
 
@@ -42,15 +44,41 @@ bump loop the `# vX.Y.Z` comments exist for is rook-conventions
   renamed output with a stale reader fails silently to empty-string.
 - **Concurrency groups**: new long-running workflows set `concurrency` so
   superseded runs cancel; the group key actually varies by ref (a constant
-  key serializes ALL runs).
+  key serializes ALL runs). For pull requests the key is the PR number,
+  never a name its author chooses, such as a fork's branch: a key one PR
+  can share with another lets it cancel the other's run (`security`).
 - **`permissions:`**: the bar and the grade are least-privilege.md's; a
   new job that writes (comments, checks, packages) declares exactly
   that, and a workflow without a permissions block inherits the repo
   defaults, which counts as a grant.
 - **Cache correctness**: `actions/cache` keys include the lockfile/toolchain
   hash they guard; restore-keys don't resurrect poisoned/stale caches across
-  major toolchain bumps.
+  major toolchain bumps. A cache restored in a release or default-branch
+  job cannot be written by a job with less trust (`security`).
 - **Artifacts**: upload/download names paired; retention deliberate.
+
+## Trust in what CI runs and publishes
+
+Each miss below is a `security` finding: a blocker where it puts a secret
+or a release artifact within reach of someone with less trust,
+`changes-requested` otherwise. Secrets in what a job uploads or prints
+are security.md's secret-leak check, whose channels include job logs and
+artifacts.
+
+- **Everything a job that holds secrets or publishes executes is pinned
+  and verified**: container images by digest; `pip` and `npm` packages
+  by version and hash; `go install` by version (the checksum database
+  verifies the module); downloaded binaries by checksum. No
+  `curl | bash`, and no checkout of a moving branch of another
+  repository.
+- **An interactive debug session** (tmate and the like) is reachable only
+  by the person who asked for it.
+- **Release secrets sit in an `environment:`** with protection rules, and
+  the job that signs refers to what it built by digest.
+- **Test and CI helpers** leave no cluster-wide grant on a cluster that
+  outlives the test.
+- **A maintainer script that fetches tags or branches** names the remote
+  it trusts.
 
 ## Matrix logic
 
