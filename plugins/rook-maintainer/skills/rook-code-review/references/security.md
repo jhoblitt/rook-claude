@@ -267,10 +267,19 @@ same field.
   integration changes, S3 credential issuance paths, cross-namespace secret
   propagation (`AllowUsersInNamespaces` semantics).
 
-False-positive discipline (inherits verification.md): no speculative DoS, no
-"missing hardening" nits, test-only code judged at a lower bar — a live
-credential in a test cluster's log is still a finding when CI logs are
-public.
+False-positive discipline is verification.md's judgment exclusions,
+carve-outs included. What the security pass adds: a live credential in a
+test cluster's log is still a finding when CI logs are public.
+
+## Checks routed from here
+
+How a fired check is read is SKILL.md step 1.
+
+- least-privilege.md — the diff adds or changes a credential, a
+  permission or a container privilege, or documentation or an example
+  that tells an administrator what to grant.
+- privileged-containers.md — the diff adds or changes the spec of a
+  privileged consumer (the input class above defines the set).
 
 ## Contribution-trust signals
 

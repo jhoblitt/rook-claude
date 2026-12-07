@@ -145,9 +145,12 @@ first of two layers, and the orchestrating session independently
 re-verifies, gap-sweeps, and assigns IDs.
 
 1. **Scope.** Enumerate the changed files and the diff. Map files to domains
-   with the routing table below; a routed reference's routing stub
-   (`kubernetes-crd.md`'s "Checks routed from here") adds each check the
-   diff fires. Read the routed references before judging.
+   with the routing table below. A routed reference may carry a routing
+   stub, a "Checks routed from here" section listing checks that live in
+   references of their own, each with its trigger. Every check that any
+   routed stub fires joins the routed set, and all of them are read in
+   one batch; each check's file opens with its exact scope. Read the
+   routed references before judging.
    The routed set is a floor for every agent running the spine: an
    orchestrator's brief is additive only — it may direct extra effort at
    a reference and never removes a routed one — and where a brief appears

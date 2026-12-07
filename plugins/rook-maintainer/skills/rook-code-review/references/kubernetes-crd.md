@@ -102,10 +102,7 @@ CR, an example manifest. See docs-sync.md "Chart parity".
 
 ## Checks routed from here
 
-Three checks live in references of their own and are read only when the
-diff fires them. A check the diff fires joins the routed set (SKILL.md
-step 1); read every fired one in a single batch. Each file's own
-opening states its exact scope:
+How a fired check is read is SKILL.md step 1.
 
 - user-metadata.md — the diff adds an object the operator keeps
   reconciled, or changes how one's labels or annotations are written.

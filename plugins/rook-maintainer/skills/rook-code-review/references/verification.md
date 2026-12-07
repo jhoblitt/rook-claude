@@ -160,7 +160,9 @@ not done, which is why these apply to verdicts and never to candidates:
   the deployment model; and data-plane client IO (S3/RBD) racing
   control-plane changes.
 - **Speculative DoS / missing-hardening** observations, and lowered bars for
-  test-only code (a test may take shortcuts production code may not).
+  test-only code (a test may take shortcuts production code may not). A
+  miss of least-privilege.md is not missing hardening: that file reports
+  it.
 
 "Missing tests" IS reportable — rook expects unit tests with code changes —
 but calibrate: a bugfix with no regression test is changes-requested; a
