@@ -1,0 +1,8 @@
+[
+  {"type": "identity-unknown", "item": "mallory", "verdict": "drop", "note": "drive-by"},
+  {"type": "identity-unknown", "item": "zed", "verdict": "Carol-GH", "note": "alt account"},
+  {"type": "identity-unknown", "item": "Mallory", "verdict": "drop", "note": "flagged again by rt-issues"},
+  {"type": "identity-unresolved", "item": "eeee444", "verdict": "erin", "note": "commit trailer"},
+  {"type": "bucket-ambiguity", "item": "2 PRs: no area rule matches — repo meta files (deliberately unbucketed)", "verdict": "csi", "note": "csi docs"},
+  {"type": "coverage-gap", "item": "nvmeof", "verdict": "keep", "note": "genuinely quiet"}
+]

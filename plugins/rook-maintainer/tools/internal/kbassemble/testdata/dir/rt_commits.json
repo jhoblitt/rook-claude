@@ -1,0 +1,49 @@
+{
+  "provenance": {
+    "tool": "rt-commits",
+    "source": "repo",
+    "path": "/src/rook",
+    "ref": "origin/master",
+    "head": "0123456789abcdef0123456789abcdef01234567",
+    "git_log": "git log",
+    "now": "2026-08-01T00:00:00Z",
+    "months": 24,
+    "window_days": 730,
+    "cutoff": "2024-08-01T00:00:00Z",
+    "recency_weights": "1.0 <=182d, 0.5 <=365d, 0.25 older (by author date, relative to now)",
+    "commits_scanned": 20,
+    "commits_in_window": 12,
+    "commits_counted": 10,
+    "commits_bot_excluded": 1,
+    "commits_unmatched": 1,
+    "oldest_commit": "2024-09-01T00:00:00Z",
+    "newest_commit": "2026-06-30T00:00:00Z",
+    "areas": 2,
+    "identities": 5,
+    "identities_without_login": 4
+  },
+  "areas": {
+    "object": {
+      "commits": 10,
+      "authors": [
+        {"login": null, "name": "Frank", "sample_sha": "ffff555", "commits": 5, "weighted_commits": 5, "last_active": "2026-04"},
+        {"login": null, "name": "Carol", "sample_sha": "cccc222", "commits": 3, "weighted_commits": 3, "last_active": "2026-06"},
+        {"login": "alice", "name": "Alice A", "sample_sha": "aaaa111", "commits": 2, "weighted_commits": 1.5, "last_active": "2026-03"}
+      ]
+    },
+    "csi": {
+      "commits": 2,
+      "authors": [
+        {"login": null, "name": "Erin", "sample_sha": "eeee444", "commits": 1, "weighted_commits": 1, "last_active": "2026-01"},
+        {"login": null, "name": "Dave", "sample_sha": "dddd333", "commits": 1, "weighted_commits": 0.5, "last_active": "2025-12"}
+      ]
+    }
+  },
+  "identities": [
+    {"login": null, "name": "Frank", "emails": ["frank@example.com"], "commits": 5, "last_active": "2026-04", "sample_sha": "ffff555"},
+    {"login": null, "name": "Carol", "emails": ["carol@example.com"], "commits": 3, "last_active": "2026-06", "sample_sha": "cccc222"},
+    {"login": "alice", "name": "Alice A", "emails": ["1+alice@users.noreply.github.com"], "commits": 2, "last_active": "2026-03", "sample_sha": "aaaa111"},
+    {"login": null, "name": "Erin", "emails": ["erin@example.com"], "commits": 1, "last_active": "2026-01", "sample_sha": "eeee444"},
+    {"login": null, "name": "Dave", "emails": ["dave@example.com"], "commits": 1, "last_active": "2025-12", "sample_sha": "dddd333"}
+  ]
+}

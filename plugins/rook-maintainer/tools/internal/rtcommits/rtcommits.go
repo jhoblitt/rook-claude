@@ -7,10 +7,10 @@
 // rtanalyze.AreasForPaths, the recency weighting is rtanalyze.RecencyWeight on
 // rtanalyze.AgeDays, the window is rtfetch.WindowCutoff, and the bot rule is
 // rtanalyze.IsBot. The one deliberate local delta is botIdentity, which
-// narrows that rule for the login-less identities only git log produces. It
-// fills the `commits` and `last_active` columns of kb-refresh.md's `maintainers`
-// schema; `tier` comes from CODE-OWNERS and `reviews` from rt-analyze, and
-// nothing here invents either.
+// narrows that rule for the login-less identities only git log produces. Its
+// per-area author rows feed kb-assemble, whose package doc (internal/kbassemble)
+// says what fills each maintainers column; nothing here invents a tier or a
+// review count.
 //
 // Merge commits are excluded: git lists no changed paths for one, its author is
 // whoever pressed merge rather than whoever wrote the code, and the work it
@@ -132,11 +132,15 @@ type Area struct {
 	Authors []Author `json:"authors"`
 }
 
-// Author is one area's row of the maintainers schema. Commits is the raw count,
-// WeightedCommits the recency-decayed one the ranking uses.
+// Author is one area's commit credit for one identity. Commits is the raw count,
+// WeightedCommits the recency-decayed one the ranking uses. SampleSHA is its
+// identity's, the key a consumer joins the row to Identities on: Name is
+// contributor-authored and sanitized after the identities were grouped, so two
+// identities can print the same one.
 type Author struct {
 	Login           *string `json:"login"`
 	Name            string  `json:"name"`
+	SampleSHA       string  `json:"sample_sha"`
 	Commits         int     `json:"commits"`
 	WeightedCommits float64 `json:"weighted_commits"`
 	LastActive      string  `json:"last_active"`
@@ -396,9 +400,9 @@ func (s *identitySet) roster() []Identity {
 }
 
 // primaryName picks the identity's display name: the most-used spelling, ties
-// broken lexicographically. Two components can never share a name — a shared
-// name is what unions them — so the pick is unique across the roster and can be
-// used as its key.
+// broken lexicographically. Two components never share a raw name — a shared
+// name is what unions them — but the roster prints it sanitized, and two raw
+// names can sanitize alike, so a consumer keys an identity on its sample_sha.
 func primaryName(names map[string]int, emails map[string]string) string {
 	best, bestN := "", -1
 	for _, n := range sortedKeys(names) {
@@ -520,6 +524,7 @@ func (a *areaAcc) authors() []Author {
 		out = append(out, Author{
 			Login:           login(st.p.login),
 			Name:            links.Sanitize(st.p.name),
+			SampleSHA:       st.p.sample,
 			Commits:         st.commits,
 			WeightedCommits: round2(st.weighted),
 			LastActive:      yearMonth(st.last),

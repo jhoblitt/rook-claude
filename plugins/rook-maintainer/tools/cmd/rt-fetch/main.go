@@ -7,7 +7,7 @@
 //
 // Writes <out-dir>/rt_prs.jsonl (one counted PR per line) and
 // <out-dir>/rt_fetch_state.json (bounds, stop reason, errors, truncation flags
-// — the assembler's provenance input), which rt-analyze consumes. See
+// — the kb's provenance, read by rt-analyze and validate-kb --state). See
 // internal/rtfetch for the walk's stop conditions and the truncation contract.
 package main
 
@@ -71,7 +71,7 @@ func run(args []string) int {
 	}
 
 	// A non-positive bound makes the walk count nothing while still writing the
-	// state file the assembler reads as a complete history — the failure this
+	// state file rt-analyze and validate-kb read as a complete history — the failure this
 	// module refuses everywhere else. WindowCutoff deliberately permits a
 	// non-positive --months (Python parity) and names the caller as the place
 	// to reject it; this is that caller.

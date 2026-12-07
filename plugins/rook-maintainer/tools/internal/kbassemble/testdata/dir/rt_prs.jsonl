@@ -1,0 +1,3 @@
+{"number":1,"title":"object: fix the thing","mergedAt":"2026-06-15T00:00:00Z","author":{"login":"Alice"},"files":{"nodes":[{"path":"pkg/operator/ceph/object/rgw.go"}]},"reviews":{"nodes":[{"author":{"login":"bob"}}]}}
+{"number":2,"title":"readme","mergedAt":"2026-07-01T00:00:00Z","author":{"login":"dave"},"files":{"nodes":[{"path":"README.md"}]},"reviews":{"nodes":[{"author":{"login":"bob"}},{"author":{"login":"dave"}},{"author":{"login":"dependabot[bot]"}},{"author":{"login":"carol-gh"}}]}}
+{"number":3,"title":"readme again","mergedAt":"2025-01-01T00:00:00Z","author":{"login":"xavier"},"files":{"nodes":[{"path":"README.md"}]},"reviews":{"nodes":[{"author":{"login":"Alice"}}]}}

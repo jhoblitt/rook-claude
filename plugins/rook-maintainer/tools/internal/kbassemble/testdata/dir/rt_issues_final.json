@@ -1,0 +1,16 @@
+{
+  "data": {
+    "areas": {
+      "object": {"alice": 2, "Carol-GH": 1, "zed": 4},
+      "csi": {"bob": 1}
+    },
+    "provenance": {
+      "issues": 10,
+      "oldest_createdat": "2025-01-02T03:04:05Z",
+      "unlabelled": 3,
+      "window_months": 24,
+      "skipped_logins": 0
+    }
+  },
+  "flags": []
+}

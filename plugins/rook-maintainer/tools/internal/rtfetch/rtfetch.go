@@ -127,7 +127,8 @@ type Truncation struct {
 	MergedAt string `json:"mergedAt"`
 }
 
-// State is the assembler's provenance input. deep_fetched is absent until a
+// State is the kb's provenance, read by rt-analyze and validate-kb --state.
+// deep_fetched is absent until a
 // deep fetch runs and empty-but-present afterwards, hence omitzero rather than
 // omitempty.
 type State struct {

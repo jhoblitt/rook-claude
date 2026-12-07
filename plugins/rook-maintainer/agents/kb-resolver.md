@@ -34,5 +34,4 @@ no prose around it.
 ## Output
 
 One JSON array, one object per flag, in the shape kb-refresh.md stage 3
-states — a `verdict` and a `note` per flag, and nothing for a flag you
-were not handed.
+states, and nothing for a flag you were not handed.
