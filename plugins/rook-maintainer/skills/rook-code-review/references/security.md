@@ -217,7 +217,11 @@ same field.
     like most, parse an argument that begins with `-` as an option. A
     value the user controls follows `--` where the CLI honours it, or is
     validated to reject a leading dash; otherwise it is option injection;
-  - URLs/endpoints (SSRF-shaped reach from the operator's network position);
+  - URLs/endpoints (SSRF-shaped reach from the operator's network
+    position). A credential the operator holds — its ServiceAccount
+    token, a process-wide token, another user's keys — is never sent to
+    an endpoint a CR chooses, and a diff that sends one there is a
+    blocker;
   - file paths (path traversal into mounts/config dirs);
   - structured text in any format with metacharacters (structure
     injection): JSON and YAML; INI — `ceph.conf`, assimilate-conf input —
@@ -306,6 +310,10 @@ How a fired check is read is SKILL.md step 1.
 - network-exposure.md — the diff adds a Service, port or socket, or a
   link between daemons or sites, or sets how a credential-bearing
   channel or a security setting defaults, or how a reconcile writes one.
+- external-ownership.md — the diff derives an external object's name
+  from a CR, resolves a reference from a CR by name, adopts, modifies or
+  deletes an external object, or adds or changes a destructive step or
+  the guard in front of one.
 
 ## Contribution-trust signals
 

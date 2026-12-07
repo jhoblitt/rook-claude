@@ -50,9 +50,10 @@ CR, an example manifest. See docs-sync.md "Chart parity".
 - **Idempotency is the contract**: every reconcile step must tolerate
   re-execution after a crash at any point — creates use CreateOrUpdate
   semantics or check-then-create with AlreadyExists handling; partial
-  failure leaves state the next pass repairs. Ask of every new step: "what
-  happens when this runs twice? what happens when the process dies right
-  after it?"
+  failure leaves state the next pass repairs. On an external object,
+  AlreadyExists handling is bounded by external-ownership.md's "Adoption
+  needs proof". Ask of every new step: "what happens when this runs
+  twice? what happens when the process dies right after it?"
 - **Informer-cache objects are shared**: objects from the controller-runtime
   client cache must be DeepCopied before mutation — in-place mutation
   corrupts the shared cache.

@@ -70,6 +70,9 @@ deliberately, then trace the caller's reaction to prove the consequence:
 - `recover()` that eats a panic without failing the operation (reconcile
   "succeeds", work silently abandoned).
 - `fmt.Errorf` without `%w` where callers unwrap or `errors.Is` downstream.
+- A setting the API accepts and no reconcile path applies — a spec field
+  or enum value nothing reads, or reads for one variant of the resource
+  only: the CR is admitted, and the user is told nothing.
 
 ## Modernization (`go fix` / modernize)
 
