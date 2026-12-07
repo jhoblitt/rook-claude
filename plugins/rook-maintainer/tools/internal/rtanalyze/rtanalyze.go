@@ -615,13 +615,63 @@ func sortedNumbers(set map[int]bool) []int {
 type tally struct {
 	areas       map[string]*areaState
 	authorsLast map[string]string
-	zeroMatch   []zeroEntry
-	overmatch   []overEntry
+	placements
+}
+
+// placements is the PRs no area rule matched and the ones six or more did: what
+// the bucket-ambiguity classes are drawn from.
+type placements struct {
+	zeroMatch []zeroEntry
+	overmatch []overEntry
+}
+
+// place returns the areas pr's changed paths put it in, recording it when that
+// is none or six or more.
+func (p *placements) place(pr *PR) map[string]bool {
+	var paths []string
+	prAreas := map[string]bool{}
+	for _, n := range pr.Files.Nodes {
+		if n == nil {
+			continue
+		}
+		paths = append(paths, n.Path)
+		for a := range AreasFor(n.Path) {
+			prAreas[a] = true
+		}
+	}
+	switch {
+	case len(prAreas) == 0:
+		p.zeroMatch = append(p.zeroMatch, zeroEntry{pr.Number, paths})
+	case len(prAreas) >= 6:
+		p.overmatch = append(p.overmatch, overEntry{pr.Number, paths})
+	}
+	return prAreas
+}
+
+// ReviewEvents is the review credit pr carries: one login per review event, in
+// review order, skipping a review with no author, the PR's own author and bots.
+// A login that reviewed twice appears twice, since credit accrues per event.
+func ReviewEvents(pr *PR) []string {
+	author := ""
+	if pr.Author != nil {
+		author = pr.Author.Login
+	}
+	var events []string
+	for _, r := range pr.Reviews.Nodes {
+		if r == nil || r.Author == nil {
+			continue
+		}
+		login := r.Author.Login
+		if login == "" || login == author || IsBot(login) {
+			continue
+		}
+		events = append(events, login)
+	}
+	return events
 }
 
 // tallyPRs walks the PRs once, bucketing each by changed path and accruing
-// review credit at RecencyWeight's decay. Bots and self-reviews never count,
-// and credit accrues per review event rather than per reviewer.
+// ReviewEvents' credit at RecencyWeight's decay.
 func tallyPRs(prs []*PR, now time.Time) (*tally, error) {
 	t := &tally{
 		areas:       make(map[string]*areaState, len(allAreas)),
@@ -652,36 +702,11 @@ func tallyPRs(prs []*PR, now time.Time) (*tally, error) {
 			}
 		}
 
-		var paths []string
-		prAreas := map[string]bool{}
-		for _, n := range pr.Files.Nodes {
-			if n == nil {
-				continue
-			}
-			paths = append(paths, n.Path)
-			for a := range AreasFor(n.Path) {
-				prAreas[a] = true
-			}
-		}
+		prAreas := t.place(pr)
 		if len(prAreas) == 0 {
-			t.zeroMatch = append(t.zeroMatch, zeroEntry{pr.Number, paths})
 			continue
 		}
-		if len(prAreas) >= 6 {
-			t.overmatch = append(t.overmatch, overEntry{pr.Number, paths})
-		}
-
-		var events []string
-		for _, r := range pr.Reviews.Nodes {
-			if r == nil || r.Author == nil {
-				continue
-			}
-			login := r.Author.Login
-			if login == "" || login == author || IsBot(login) {
-				continue
-			}
-			events = append(events, login)
-		}
+		events := ReviewEvents(pr)
 
 		for _, a := range allAreas {
 			if !prAreas[a] {
@@ -730,12 +755,44 @@ var zeroGroups = []struct {
 	}},
 }
 
-func (t *tally) bucketFlags() []Flag {
-	var flags []Flag
+// BucketGroup is one bucket-ambiguity class: Item is the flag's item exactly as
+// Analyze writes it, Numbers the class's PRs in ascending order, and Unbucketed
+// whether those PRs count toward no area (the zero-match classes) rather than
+// toward six or more.
+type BucketGroup struct {
+	Item       string
+	Numbers    []int
+	Unbucketed bool
+}
+
+// BucketGroups is the classes Analyze raises a bucket-ambiguity flag for, in
+// flag order. A consumer of those flags learns which PRs one names from here
+// rather than by parsing its evidence string.
+func BucketGroups(prs []*PR) []BucketGroup {
+	var p placements
+	for _, pr := range prs {
+		p.place(pr)
+	}
+	groups := p.groups()
+	out := make([]BucketGroup, len(groups))
+	for i, g := range groups {
+		out[i] = g.BucketGroup
+	}
+	return out
+}
+
+type bucketGroup struct {
+	BucketGroup
+	evidence string
+	question string
+}
+
+func (p *placements) groups() []bucketGroup {
+	var groups []bucketGroup
 	grouped := map[int]bool{}
 	for _, g := range zeroGroups {
 		matched := map[int]bool{}
-		for _, z := range t.zeroMatch {
+		for _, z := range p.zeroMatch {
 			if g.pred(z.paths) {
 				matched[z.number] = true
 			}
@@ -747,54 +804,78 @@ func (t *tally) bucketFlags() []Flag {
 		for _, n := range nums {
 			grouped[n] = true
 		}
-		flags = append(flags, Flag{
-			Type:     "bucket-ambiguity",
-			Item:     fmt.Sprintf("%d PRs: no area rule matches — %s", len(nums), g.label),
-			Evidence: "PR numbers: " + pyReprInts(nums),
-			Question: "kb v3 leaves this class unbucketed on purpose — confirm the gap is still intentional, or name the area these should count toward.",
+		groups = append(groups, bucketGroup{
+			BucketGroup: BucketGroup{
+				Item:       fmt.Sprintf("%d PRs: no area rule matches — %s", len(nums), g.label),
+				Numbers:    nums,
+				Unbucketed: true,
+			},
+			evidence: "PR numbers: " + pyReprInts(nums),
+			question: "kb v3 leaves this class unbucketed on purpose — confirm the gap is still intentional, or name the area these should count toward.",
 		})
 	}
 
 	leftoverSet := map[int]bool{}
-	for _, z := range t.zeroMatch {
+	for _, z := range p.zeroMatch {
 		if !grouped[z.number] {
 			leftoverSet[z.number] = true
 		}
 	}
 	if leftover := sortedNumbers(leftoverSet); len(leftover) > 0 {
-		flags = append(flags, Flag{
-			Type:     "bucket-ambiguity",
-			Item:     fmt.Sprintf("%d PRs: no area rule matches — ungrouped/misc", len(leftover)),
-			Evidence: fmt.Sprintf("PR numbers: %s; sample paths: %s", pyReprInts(leftover), t.samplePaths(leftoverSet)),
-			Question: "Not in any deliberate unbucketed class — what area (if any) should each count toward, or is a taxonomy/classifier fix needed?",
+		groups = append(groups, bucketGroup{
+			BucketGroup: BucketGroup{
+				Item:       fmt.Sprintf("%d PRs: no area rule matches — ungrouped/misc", len(leftover)),
+				Numbers:    leftover,
+				Unbucketed: true,
+			},
+			evidence: fmt.Sprintf("PR numbers: %s; sample paths: %s", pyReprInts(leftover), p.samplePaths(leftoverSet)),
+			question: "Not in any deliberate unbucketed class — what area (if any) should each count toward, or is a taxonomy/classifier fix needed?",
 		})
 	}
 
 	apis, cross := map[int]bool{}, map[int]bool{}
-	for _, o := range t.overmatch {
+	for _, o := range p.overmatch {
 		if hasPathPrefix(o.paths, "pkg/apis/") {
 			apis[o.number] = true
 		}
 	}
-	for _, o := range t.overmatch {
+	for _, o := range p.overmatch {
 		if !apis[o.number] {
 			cross[o.number] = true
 		}
 	}
 	if nums := sortedNumbers(apis); len(nums) > 0 {
-		flags = append(flags, Flag{
-			Type:     "bucket-ambiguity",
-			Item:     fmt.Sprintf("%d PRs match >=6 areas — pkg/apis/** type changes fanning across operator code, charts, hand-written docs and tests", len(nums)),
-			Evidence: "PR numbers: " + pyReprInts(nums),
-			Question: "Likely the legitimate blast radius of an API change, not a classifier bug — confirm these should still count toward each touched area's reviewer stats.",
+		groups = append(groups, bucketGroup{
+			BucketGroup: BucketGroup{
+				Item:    fmt.Sprintf("%d PRs match >=6 areas — pkg/apis/** type changes fanning across operator code, charts, hand-written docs and tests", len(nums)),
+				Numbers: nums,
+			},
+			evidence: "PR numbers: " + pyReprInts(nums),
+			question: "Likely the legitimate blast radius of an API change, not a classifier bug — confirm these should still count toward each touched area's reviewer stats.",
 		})
 	}
 	if nums := sortedNumbers(cross); len(nums) > 0 {
+		groups = append(groups, bucketGroup{
+			BucketGroup: BucketGroup{
+				Item:    fmt.Sprintf("%d PRs match >=6 areas — cross-cutting sweep, no pkg/apis change", len(nums)),
+				Numbers: nums,
+			},
+			evidence: "PR numbers: " + pyReprInts(nums),
+			question: "Confirm genuine cross-cutting refactors (shared helpers/test framework) rather than the classifier over-matching unrelated paths.",
+		})
+	}
+	return groups
+}
+
+func (p *placements) bucketFlags() []Flag {
+	groups := p.groups()
+	flags := make([]Flag, 0, len(groups))
+	for _, g := range groups {
 		flags = append(flags, Flag{
 			Type:     "bucket-ambiguity",
-			Item:     fmt.Sprintf("%d PRs match >=6 areas — cross-cutting sweep, no pkg/apis change", len(nums)),
-			Evidence: "PR numbers: " + pyReprInts(nums),
-			Question: "Confirm genuine cross-cutting refactors (shared helpers/test framework) rather than the classifier over-matching unrelated paths.",
+			Item:     g.Item,
+			Evidence: g.evidence,
+			Question: g.question,
 		})
 	}
 	return flags
@@ -805,9 +886,9 @@ func (t *tally) bucketFlags() []Flag {
 const maxSampleBytes = 1500
 
 // samplePaths shows up to 8 paths per unbucketed PR, bounded to maxSampleBytes.
-func (t *tally) samplePaths(want map[int]bool) string {
+func (p *placements) samplePaths(want map[int]bool) string {
 	sample := Obj{}
-	for _, z := range t.zeroMatch {
+	for _, z := range p.zeroMatch {
 		if !want[z.number] {
 			continue
 		}

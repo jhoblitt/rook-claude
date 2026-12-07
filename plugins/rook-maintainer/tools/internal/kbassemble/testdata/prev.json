@@ -1,0 +1,21 @@
+{
+  "areas": {
+    "object": {
+      "paths": ["pkg/operator/ceph/object/**"],
+      "keywords": ["rgw", "s3"],
+      "labels": ["stale-label"],
+      "maintainers": [{"login": "someone-old", "tier": "contributor", "commits": 1, "reviews": 0, "issues": 0, "score": 1, "last_active": "2024-01"}],
+      "recent_items": []
+    },
+    "csi": {
+      "paths": ["pkg/operator/ceph/csi/**"],
+      "keywords": ["csi"],
+      "labels": ["csi"],
+      "maintainers": [],
+      "recent_items": []
+    }
+  },
+  "roster": {"approvers": ["Alice"], "reviewers": ["bob"]},
+  "source": {"git": "old", "reviews": "old", "issues": "old"},
+  "generated": "2026-01-01"
+}

@@ -29,11 +29,12 @@ item's `areas`, and
 whose Area is wrong is a bug in `AreasFor`, and changing one has to land in
 both. The `Area` and `Issue label` columns are machine-parsed as well:
 `validate-actions --label-map` reads the labels, `rt-issues` reads the pair to
-bucket issues by area. Each finds its columns by those headers and reads a
+bucket issues by area, and `kb-assemble` reads it for each KB area's `labels`,
+in table order. Each finds its columns by those headers and reads a
 cell's backtick spans, so renaming a header fails the parse and unbackticking a
 cell silently drops that row — an `Area` cell included, which costs `rt-issues`
-every label on that row. Either has to land in `internal/actions/labelmap.go`
-too.
+and the KB every label on that row. Either has to land in
+`internal/actions/labelmap.go` too.
 
 | Paths touched | Area | Issue label |
 |---|---|---|

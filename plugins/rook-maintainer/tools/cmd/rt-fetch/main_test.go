@@ -12,7 +12,7 @@ func ok() rtfetch.Options {
 }
 
 // A non-positive walk bound must be refused before the walk, not resolved into
-// an empty fetch: rt_fetch_state.json is the assembler's provenance, and one
+// an empty fetch: rt_fetch_state.json is the kb's provenance, and one
 // written from a zero-PR walk reads exactly like a repo with no merged PRs.
 // rtfetch.WindowCutoff permits a non-positive --months on purpose (Python
 // parity) and names the caller as the place to reject it.

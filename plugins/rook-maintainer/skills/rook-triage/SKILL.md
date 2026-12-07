@@ -271,6 +271,10 @@ this skill runs:
   invocation: `references/kb-refresh.md`.
 - `rt-issues` — kb-refresh issue signal. kb refresh only; spec and
   invocation: `references/kb-refresh.md`.
+- `kb-assemble` — the kb refresh's assembler: the candidate `kb.json`
+  from the mined documents, the identity answers and the resolver's
+  verdicts, and with `unresolved` the identities left for the resolver.
+  kb refresh only; spec and invocation: `references/kb-refresh.md`.
 - `validate-kb` — the kb refresh's pre-write gate on the candidate
   `kb.json`. kb refresh only; spec and invocation:
   `references/kb-refresh.md`.
@@ -300,11 +304,12 @@ this skill runs:
   phase 5 above and `references/kb-refresh.md`.
 
 All need authenticated `gh` (sandbox disabled) except `rt-analyze`,
-`rt-commits`, `rt-issues`, `validate-kb`, the three `gen-*` tools,
+`rt-commits`, `rt-issues`, `kb-assemble`, `validate-kb`, the three `gen-*` tools,
 `validate-actions`, and `sweep-prefetch pool-summary`, which are offline —
 `validate-actions`, `validate-kb` and `rt-issues` judge the files they
 are handed rather than fetching
-their own, `rt-commits` reads a local checkout with `git log`, and
+their own, `kb-assemble` merges the ones the refresh dir holds,
+`rt-commits` reads a local checkout with `git log`, and
 `pool-summary` reduces files the sweep dir already holds. `sweep-prefetch`'s other two
 subcommands do need `gh`.
 

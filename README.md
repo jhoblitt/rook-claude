@@ -202,11 +202,13 @@ flowchart TD
         B3["identity sweep: each login-less identity through its sample sha,<br/>gh api commits at width 8"] --> B4
         B1 --> B4
         B4["merge-commit join for what GitHub cannot map,<br/>once rt_prs.jsonl is in"] --> B3G
+        B4 --> B4U
+        B4U["kb-assemble unresolved: what neither pass resolved,<br/>as fenced identity-unresolved flags"] --> B5
         B1A --> B3G
         B3G["login grammar: validate-kb --logins over every mined login"] --> B5
         B5["the one gather: kb-resolver, one agent on the session model, every flag fenced"] --> B6
-        B6["assembler: validate-kb gates the candidate against what<br/>references/kb-refresh.md lists; a failing kb.json is not written"]
-        B6 -.->|"exceptional: a login stage 2 did not see"| B5
+        B6["kb-assemble: the candidate from every signal and verdict,<br/>then validate-kb gates it against what references/kb-refresh.md<br/>lists; a failing kb.json is not written"]
+        B6 -.->|"one round: a verdict it cannot apply,<br/>or exceptionally a login stage 2 did not see"| B5
     end
 
     B6 -.->|"routing evidence for phase 1"| R1
