@@ -314,6 +314,9 @@ How a fired check is read is SKILL.md step 1.
   from a CR, resolves a reference from a CR by name, adopts, modifies or
   deletes an external object, or adds or changes a destructive step or
   the guard in front of one.
+- issued-credentials.md — the diff creates or edits a CephX user, an RGW
+  user or subuser, or the capabilities of either, or issues, rotates or
+  stores a key for one.
 
 ## Contribution-trust signals
 
