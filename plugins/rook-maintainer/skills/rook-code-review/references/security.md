@@ -5,12 +5,13 @@ signals about where the change comes from and what surfaces it touches. Keep
 them separate in the report; the second is NEVER an accusation — it is a
 prioritization signal for human scrutiny. The credential canon below defines
 the terms the vulnerability pass uses, and is the sole generator of
-credential findings: the pointers in `kubernetes-crd.md`,
-`user-metadata.md` and `ceph-object.md` create awareness, never
-findings. The one other route is an unfixed sibling of a credential fix,
-which verification.md's "Anchors outside the diff" brings into scope and
-grades whatever clauses (a) and (c) below say about what the diff
-introduces.
+credential findings: pointers to it from other references
+(`kubernetes-crd.md`, `user-metadata.md` and `ceph-object.md` among them)
+create awareness, never findings. The checks this file routes ("Checks
+routed from here") are part of it, not pointers. The one other route is
+an unfixed sibling of a credential fix, which verification.md's "Anchors
+outside the diff" brings into scope and grades whatever clauses (a) and
+(c) below say about what the diff introduces.
 
 ## What counts as a secret
 
@@ -192,17 +193,53 @@ same field.
 
 ## Vulnerability classes (rook-specific)
 
-- **CR fields are untrusted input.** Anyone with CR create rights feeds
-  strings into the operator. Trace new/changed CR fields into:
+- **Operator inputs are untrusted unless the operator alone writes them.**
+  CR fields are one source among several. Treat as untrusted every value
+  the diff reads from:
+  - CR `spec` fields — anyone with create or update rights on the CR
+    feeds strings into the operator;
+  - `status` fields, which a separate RBAC rule on the status subresource
+    can grant;
+  - labels and annotations on Nodes and Pods, which a kubelet or a
+    workload's owner sets;
+  - ConfigMaps and Secrets the operator finds by name or by label, above
+    all outside its own namespace, and result objects written by a job or
+    sidecar that runs with fewer rights than the operator;
+  - values read back from Ceph: the mon config database, the names of
+    pools, images, users and filesystems, labels on devices;
+  - in external mode, anything the other cluster supplies: endpoints,
+    user names, monitor addresses.
+
+  Trace each new or changed value into these sinks:
   - exec argv (`ceph`, `radosgw-admin`, `rbd` invocations) — injection and
     argument-splitting; values must be passed as discrete args, never
-    concatenated into shell strings;
+    concatenated into shell strings. Discrete is not enough: these CLIs,
+    like most, parse an argument that begins with `-` as an option. A
+    value the user controls follows `--` where the CLI honours it, or is
+    validated to reject a leading dash; otherwise it is option injection;
   - URLs/endpoints (SSRF-shaped reach from the operator's network position);
   - file paths (path traversal into mounts/config dirs);
-  - JSON/YAML templating (structure injection).
+  - structured text in any format with metacharacters (structure
+    injection): JSON and YAML; INI — `ceph.conf`, assimilate-conf input —
+    where a newline in a key or a value starts a new line or section;
+    CRUSH map text; `sed` and `awk` programs; shell heredocs and `bash -c`
+    strings in container commands and probes. Name the format's
+    metacharacters (newline, `]`, quotes, `$`, backtick) and the escaping
+    or validation that removes them before the value is written;
+  - container environment: `env`, `envFrom`, a generated process
+    environment;
+  - pod spec fragments: image, command, args, probes, volumes;
+  - `text/template` output that becomes a manifest.
+
+  For each new value that reaches a sink, the report names who can write
+  it and what validates it before the sink. Where the consumer is a
+  **privileged consumer** — a container that is privileged, mounts host
+  paths, or holds an admin keyring or a ServiceAccount that can read
+  Secrets, create pods or exec into them — the default grade is blocker.
 - **Secret-leak check (first-class).** For every **secret-tainted value**
   (What counts as a secret, above) the diff touches, trace it into
-  observable channels and flag any print:
+  observable channels and flag any print (a log line at trace level is
+  trace-logging.md's):
   - log messages — `logger.*f` args, wrapped error strings that embed the
     credential, `%+v`/`%#v` on structs carrying keys, debug paths (the
     object admin debug HTTP dump wrapper);
@@ -216,11 +253,29 @@ same field.
     NOT close. `radosgw-admin` key flags are the classic case — prefer
     stdin or a file; env only via `SecretKeyRef`, never a literal
     `EnvVar.Value` (that is a storage contract, above);
-  - test output (`t.Logf` of live credentials).
-  Secret NAME in a log is fine; a secret-tainted value never is. Partial
-  redaction is judged per channel.
+  - test output (`t.Logf` of live credentials);
+  - the request line of an HTTP call — a credential in a query parameter
+    or a path segment is written to the server's access log and to any
+    proxy's. This includes calls a client library makes: read what the
+    call really sends, as ceph-object.md directs for go-ceph;
+  - the Ceph mon config database, which every entity with
+    `mon 'allow r'` can read (`config dump`), and the config-key store,
+    which every mgr module (the mgr profile grants all of it) and every
+    holder of `mon 'allow *'` can read;
+  - relayed output — printing a subprocess's stdout, stderr or log file
+    verbatim relays whatever that tool chose to print, key material
+    included;
+  - a daemon log sent to a container's stdout — request logs carry
+    presigned-URL signatures and tokens, and stdout is readable by anyone
+    with `pods/log`;
+  - files — a keyring or key file written to a hostPath or a shared
+    volume is mode 0600 and owned by the user that reads it.
+  Secret NAME in a log is fine; a secret-tainted value is not, except at
+  trace level. Partial redaction is judged per channel.
 - **TLS**: `InsecureSkipVerify` additions/defaults, cert validation bypasses,
-  `BuildTransportTLS` misuse, downgrade paths (https→http fallbacks).
+  `BuildTransportTLS` misuse, downgrade paths (https→http fallbacks). A
+  pinned third-party component that disables certificate verification is
+  reported with the component and its version.
 - **RBAC**: widened rules in `deploy/` RBAC (gen-rbac output) — new verbs,
   `*` wildcards, cluster-scope where namespace-scope served, secrets
   get/list broadening. New API calls in controllers need matching MINIMAL
@@ -232,10 +287,25 @@ same field.
   integration changes, S3 credential issuance paths, cross-namespace secret
   propagation (`AllowUsersInNamespaces` semantics).
 
-False-positive discipline (inherits verification.md): no speculative DoS, no
-"missing hardening" nits, test-only code judged at a lower bar — a live
-credential in a test cluster's log is still a finding when CI logs are
-public.
+False-positive discipline is verification.md's judgment exclusions,
+carve-outs included. What the security pass adds: a live credential in a
+test cluster's log is still a finding when CI logs are public.
+
+## Checks routed from here
+
+How a fired check is read is SKILL.md step 1.
+
+- least-privilege.md — the diff adds or changes a credential, a
+  permission or a container privilege, or documentation or an example
+  that tells an administrator what to grant.
+- privileged-containers.md — the diff adds or changes the spec of a
+  privileged consumer (the input class above defines the set).
+- trace-logging.md — a secret-tainted value reaches a trace-level log
+  line, the one level that may carry it, or the diff changes how the log
+  level is gated or parsed.
+- network-exposure.md — the diff adds a Service, port or socket, or a
+  link between daemons or sites, or sets how a credential-bearing
+  channel or a security setting defaults, or how a reconcile writes one.
 
 ## Contribution-trust signals
 

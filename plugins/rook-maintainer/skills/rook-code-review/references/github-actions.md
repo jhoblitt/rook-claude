@@ -43,9 +43,10 @@ bump loop the `# vX.Y.Z` comments exist for is rook-conventions
 - **Concurrency groups**: new long-running workflows set `concurrency` so
   superseded runs cancel; the group key actually varies by ref (a constant
   key serializes ALL runs).
-- **`permissions:`**: least privilege; a new job that writes (comments,
-  checks, packages) declares exactly that; workflows without a permissions
-  block inherit repo defaults — flag when the job clearly needs less.
+- **`permissions:`**: the bar and the grade are least-privilege.md's; a
+  new job that writes (comments, checks, packages) declares exactly
+  that, and a workflow without a permissions block inherits the repo
+  defaults, which counts as a grant.
 - **Cache correctness**: `actions/cache` keys include the lockfile/toolchain
   hash they guard; restore-keys don't resurrect poisoned/stale caches across
   major toolchain bumps.
