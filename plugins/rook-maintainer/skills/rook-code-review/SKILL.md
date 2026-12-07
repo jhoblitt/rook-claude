@@ -258,6 +258,7 @@ triggers → multiple references.
 | object store / RGW / OBC / COSI code, go-ceph or aws-sdk imports | `references/ceph-object.md` |
 | mon / osd / mgr / mds / csi / `cephver` / Ceph version or image bumps | `references/ceph-ecosystem.md` |
 | `Documentation/**`, `deploy/examples/**`, helm charts, `PendingReleaseNotes.md`, or code whose behavior docs describe | `references/docs-sync.md` |
+| `*.sh`, `*.py` under `deploy/examples/` | `references/shipped-scripts.md` |
 | `.github/workflows/**`, `.mergify.yml`, scripts run by workflows | `references/github-actions.md` |
 | any decision-magnitude trigger (full trigger list inside — fires on decision weight, discovered while reviewing, not from paths) | `references/architecture.md` |
 | `design/**` (design docs, in any diff) | `references/architecture.md` — the orchestrating session also runs proposal mode on the doc (see Modes) |
