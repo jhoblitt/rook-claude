@@ -258,6 +258,8 @@ same field.
     stdin or a file; env only via `SecretKeyRef`, never a literal
     `EnvVar.Value` (that is a storage contract, above);
   - test output (`t.Logf` of live credentials);
+  - workflow job logs and uploaded artifacts — public on a public
+    repository, so a "collect everything" debug step is a leak;
   - the request line of an HTTP call — a credential in a query parameter
     or a path segment is written to the server's access log and to any
     proxy's. This includes calls a client library makes: read what the
@@ -325,7 +327,9 @@ Sensitive surfaces — any diff touching these gets the full-attention read:
 - `.github/workflows/**`: `pull_request_target` (runs with secrets against
   fork code — near-always wrong), new secret exposure to PR-triggered jobs,
   `uses:` moved OFF a full-SHA pin, new third-party actions, script
-  injection via `${{ github.event.* }}` interpolation into `run:`.
+  injection via `${{ github.event.* }}` interpolation into `run:`. What
+  CI runs and publishes is github-actions.md's "Trust in what CI runs and
+  publishes".
 - `Makefile`, `build/**`, `tests/scripts/**` (CI executes these),
   Dockerfiles/base images, image references switched to non-official
   registries.
