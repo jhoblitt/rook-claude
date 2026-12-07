@@ -1,3 +1,21 @@
+## [0.33.0](https://github.com/jhoblitt/rook-claude/compare/v0.32.0...v0.33.0) (2026-12-07)
+
+### Features
+
+* **rook-triage:** ship the kb refresh's stage-4 assembler as kb-assemble ([189b951](https://github.com/jhoblitt/rook-claude/commit/189b951cb10be31e52332d706ad2a4338ceba0ee)), closes [#146](https://github.com/jhoblitt/rook-claude/issues/146)
+
+### Refactoring
+
+* **rook-triage:** give rt-analyze's review credit and bucket classes one exported home ([af3681c](https://github.com/jhoblitt/rook-claude/commit/af3681c983d154e457bf82daeb6f4db2e8ff82ab))
+
+
+## What's Changed
+* feat(rook-triage): ship the kb refresh's stage-4 assembler as kb-assemble by @jhoblitt in https://github.com/jhoblitt/rook-claude/pull/184
+
+### Resolved issues
+
+* [#146](https://github.com/jhoblitt/rook-claude/issues/146) kb refresh: ship the stage-4 assembler as a tool
+
 ## [0.32.0](https://github.com/jhoblitt/rook-claude/compare/v0.31.0...v0.32.0) (2026-12-07)
 
 ### Features
