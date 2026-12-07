@@ -1,3 +1,22 @@
+## [0.32.0](https://github.com/jhoblitt/rook-claude/compare/v0.31.0...v0.32.0) (2026-12-07)
+
+### Features
+
+* **rook-code-review:** check deadlines and bounded reads in every mode ([7c7ba5b](https://github.com/jhoblitt/rook-claude/commit/7c7ba5b5c303752e12de626c9b6b663790e06163))
+
+### Bug Fixes
+
+* **rook-code-review:** optional-field immutability needs a rule on the parent ([7494e64](https://github.com/jhoblitt/rook-claude/commit/7494e6499ff9d7a9ba9ff9541f6c4fc03a26e41f))
+
+
+## What's Changed
+* feat(rook-code-review): deadlines in every mode, and immutability that survives remove-then-set by @jhoblitt in https://github.com/jhoblitt/rook-claude/pull/181
+
+### Resolved issues
+
+* [#177](https://github.com/jhoblitt/rook-claude/issues/177) go-review.md: timeouts and bounded reads are checked only in pre-PR mode
+* [#178](https://github.com/jhoblitt/rook-claude/issues/178) kubernetes-crd.md: `self == oldSelf` on an optional field does not make it immutable
+
 ## [0.31.0](https://github.com/jhoblitt/rook-claude/compare/v0.30.0...v0.31.0) (2026-12-07)
 
 ### Features
