@@ -34,6 +34,24 @@ direct — the freeze itself is rook-conventions "Rook API stability".
   Enum/Pattern/Min/Max/MinLength/MaxItems, `XValidation` CEL (incl.
   immutability `self == oldSelf`), printcolumn, shortName (check for
   collisions), `pruning:PreserveUnknownFields` where deliberate.
+- **`self == oldSelf` does not make an optional field immutable.** A
+  transition rule runs only when the old and the new object both carry
+  the field, so removing it in one update and setting a new value in the
+  next passes. An optional field that must not change also carries a
+  rule on its parent that forbids removing it — `CephxConfig`'s
+  `!has(oldSelf.keyGeneration) || has(self.keyGeneration)` is the
+  precedent — or is required. A test tries remove-then-set.
+- **A restriction the docs promise is enforced in code.** Whatever the
+  godoc or the documentation promises — immutable, unique, same
+  namespace only — is enforced by a CEL rule, a webhook or a controller
+  check, and the report names the enforcement point. A promise with none
+  is changes-requested (`bug`), and a blocker where breaking it loses or
+  exposes data. For a restriction this bullet takes precedence over
+  naming-and-comments.md's "Consistency with the code" and docs-sync.md's
+  Direction 2. Two restrictions have their own homes: a Secret
+  reference's namespace is security.md's "Credential storage contracts",
+  and a derived external name's uniqueness or a by-name lookup's scope
+  is external-ownership.md's.
 - Godoc on every new exported type/field — it becomes the CRD description
   (user-facing; see naming-and-comments.md + docs-sync.md regen rows).
 

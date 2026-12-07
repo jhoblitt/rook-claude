@@ -25,8 +25,8 @@ contract:
   unsetting would change behavior existing users depend on, or
   Ceph/go-ceph cannot express the clear (creation-time-only hints,
   irreversible operations) — then report the analysis and file no unset
-  finding. Whether such a field should also be immutable (XValidation
-  `self == oldSelf`, kubernetes-crd.md's Field design) is a design
+  finding. Whether such a field should also be immutable (an
+  immutability rule, kubernetes-crd.md's Field design) is a design
   question, never an unset finding.
 - Where "not set" must differ from the zero value, the field is a
   pointer (kubernetes-crd.md's Serialized compatibility) and the
