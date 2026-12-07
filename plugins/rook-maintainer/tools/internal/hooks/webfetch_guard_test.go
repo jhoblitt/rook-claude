@@ -85,6 +85,44 @@ func guardCacheDir(t *testing.T, dataBasename string) string {
 	return found
 }
 
+// gh-aw checks plugins out inside the repository under review, and rook/rook's
+// root go.work lists none of the plugin's modules; go build obeyed it, so the
+// guard never built and every fetch went unadjudicated. The stand-in guard
+// prints a marker, so its output proves the hook built it and handed over.
+func TestGuardBuildsUnderAnEnclosingWorkspace(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "root")
+	src := filepath.Join(root, "hooks", "webfetch-guard")
+	if err := os.MkdirAll(src, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		filepath.Join(dir, "go.work"): "go 1.24\n",
+		filepath.Join(src, "go.mod"):  "module example.test/guard\n\ngo 1.24\n",
+		filepath.Join(src, "main.go"): "package main\n\nimport \"os\"\n\nfunc main() { os.Stdout.WriteString(\"guarded\\n\") }\n",
+	} {
+		if err := os.WriteFile(name, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	cmd := exec.CommandContext(t.Context(), "bash", webfetchGuard)
+	cmd.Env = append(os.Environ(),
+		"XDG_CACHE_HOME="+filepath.Join(dir, "xdg"),
+		"CLAUDE_PLUGIN_ROOT="+root,
+		"CLAUDE_PLUGIN_DATA=",
+		"ROOK_WEBFETCH_GUARD=on",
+		"GOWORK=",
+	)
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("the hook must fail open: %v\n%s", err, out)
+	}
+	if string(out) != "guarded\n" {
+		t.Errorf("the hook did not run the guard it should have built; got:\n%s", out)
+	}
+}
+
 // The launcher and this hook are siblings over the same directory; a guard
 // applied to only one of them is the drift that matters.
 func TestGuardIgnoresForeignPluginData(t *testing.T) {

@@ -19,9 +19,14 @@ var fakeTree = map[string]string{
 	"internal/b/b.go":   "package b\n\nconst S = \"b1\"\n",
 }
 
+// enclosingWorkspace is a go.work listing none of the plugin's modules, which
+// is what rook/rook's root go.work is to a plugin gh-aw checks out below it.
+const enclosingWorkspace = "go 1.24\n"
+
 // fakePlugin lays the tree out beside a copy of run.sh, which builds from the
 // directory it sits in, and returns a writer for one of the tree's files and a
-// launcher.
+// launcher. GOWORK is cleared so go looks for a go.work as it does in the
+// harness, whatever the test's caller exported.
 func fakePlugin(t *testing.T) (write func(rel, body string), launch func(tool string, path ...string) (os.FileInfo, string, error)) {
 	t.Helper()
 	root := t.TempDir()
@@ -56,6 +61,7 @@ func fakePlugin(t *testing.T) (write func(rel, body string), launch func(tool st
 			"HOME="+root,
 			"XDG_CACHE_HOME="+filepath.Join(root, "xdg"),
 			"CLAUDE_PLUGIN_DATA=",
+			"GOWORK=",
 		)
 		if len(path) == 1 {
 			cmd.Env = append(cmd.Env, "PATH="+path[0])
@@ -73,28 +79,44 @@ func fakePlugin(t *testing.T) (write func(rel, body string), launch func(tool st
 // The launcher rebuilt every tool whenever any .go file under tools/ changed,
 // so adding or touching one tool cost a rebuild of all the others on their next
 // use. Inode identity is the tell: a rebuild lands a fresh file through mv.
+//
+// Under an enclosing go.work both of run.sh's go commands failed: go build, so
+// no tool built, and go list, so the fingerprint fell back to the mtime test.
 func TestFingerprintCoversOneToolsPackagesOnly(t *testing.T) {
-	write, run := fakePlugin(t)
-	launch := func(tool string) os.FileInfo {
-		t.Helper()
-		fi, out, err := run(tool)
-		if err != nil {
-			t.Fatalf("run.sh %s: %v\n%s", tool, err, out)
-		}
-		return fi
-	}
+	for _, tc := range []struct {
+		name      string
+		workspace bool
+	}{
+		{"standalone", false},
+		{"under go.work", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			write, run := fakePlugin(t)
+			if tc.workspace {
+				write("../go.work", enclosingWorkspace)
+			}
+			launch := func(tool string) os.FileInfo {
+				t.Helper()
+				fi, out, err := run(tool)
+				if err != nil {
+					t.Fatalf("run.sh %s: %v\n%s", tool, err, out)
+				}
+				return fi
+			}
 
-	built := launch("alpha")
-	launch("beta")
+			built := launch("alpha")
+			launch("beta")
 
-	write("internal/b/b.go", "package b\n\nconst S = \"b2\"\n")
-	if after := launch("alpha"); !os.SameFile(built, after) {
-		t.Error("editing beta's package rebuilt alpha")
-	}
+			write("internal/b/b.go", "package b\n\nconst S = \"b2\"\n")
+			if after := launch("alpha"); !os.SameFile(built, after) {
+				t.Error("editing beta's package rebuilt alpha")
+			}
 
-	write("internal/a/a.go", "package a\n\nconst S = \"a2\"\n")
-	if after := launch("alpha"); os.SameFile(built, after) {
-		t.Error("editing alpha's own package did not rebuild it")
+			write("internal/a/a.go", "package a\n\nconst S = \"a2\"\n")
+			if after := launch("alpha"); os.SameFile(built, after) {
+				t.Error("editing alpha's own package did not rebuild it")
+			}
+		})
 	}
 }
 

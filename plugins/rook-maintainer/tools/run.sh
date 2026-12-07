@@ -51,6 +51,14 @@ if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
 fi
 bin="$data/$tool"
 
+# tools/ is a module of its own, but go obeys any go.work above the directory
+# it runs in, and one that does not list this module fails every go command
+# here. That happens in practice: gh-aw checks plugins out inside the
+# repository under review, and rook/rook has a root go.work. The setting rides
+# on each go command rather than being exported, so the tool exec'd below
+# inherits the caller's environment unchanged.
+gocmd() { GOWORK=off go "$@"; }
+
 # The cache path holds a binary; nothing about it says WHICH binary, and the
 # mtime test cannot ask -- a rename, a half-finished copy, a leftover from
 # another checkout all read as fresh once they are newer than the sources. So
@@ -85,7 +93,7 @@ srcfiles() {
   root=$(cd "$src" && pwd -P 2>/dev/null) || return 1
   while IFS= read -r d; do
     case "$d/" in "$root"/*) dirs+=("$d") ;; esac
-  done < <(cd "$src" && go list -deps -f '{{.Dir}}' "./cmd/$tool" 2>/dev/null)
+  done < <(cd "$src" && gocmd list -deps -f '{{.Dir}}' "./cmd/$tool" 2>/dev/null)
   [ ${#dirs[@]} -gt 0 ] || return 1
   find "${dirs[@]}" -maxdepth 1 -name '*.go' -print0 2>/dev/null
   printf '%s\0' "$src/go.mod"
@@ -124,7 +132,7 @@ stale() {
 build() {
   local sfp bfp
   sfp=$(srcsum) || sfp=
-  if (cd "$src" && go build -o "$bin.tmp.$$" "./cmd/$tool") && mv -f "$bin.tmp.$$" "$bin"; then
+  if (cd "$src" && gocmd build -o "$bin.tmp.$$" "./cmd/$tool") && mv -f "$bin.tmp.$$" "$bin"; then
     if [ -n "$sfp" ] && bfp=$(binsum) &&
       printf '%s\n' "$sfp $bfp" >"$bin.fp.tmp.$$" 2>/dev/null; then
       mv -f "$bin.fp.tmp.$$" "$bin.fp" 2>/dev/null || rm -f "$bin.fp.tmp.$$" "$bin.fp"
@@ -144,11 +152,11 @@ if stale; then
     exec 9>"$bin.lock" || die "cannot open build lock"
     flock 9 || die "cannot take build lock"
     if stale; then
-      build || die "build failed for '$tool' (run: cd $src && go build ./cmd/$tool)"
+      build || die "build failed for '$tool' (run: cd $src && GOWORK=off go build ./cmd/$tool)"
     fi
     exec 9>&-
   else
-    build || die "build failed for '$tool' (run: cd $src && go build ./cmd/$tool)"
+    build || die "build failed for '$tool' (run: cd $src && GOWORK=off go build ./cmd/$tool)"
   fi
 fi
 
