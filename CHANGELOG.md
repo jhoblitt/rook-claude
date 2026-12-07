@@ -1,3 +1,17 @@
+## [0.33.1](https://github.com/jhoblitt/rook-claude/compare/v0.33.0...v0.33.1) (2026-12-07)
+
+### Bug Fixes
+
+* **rook-maintainer:** build the launchers' Go modules with GOWORK=off ([45c3369](https://github.com/jhoblitt/rook-claude/commit/45c33699bbcb38217276d09c2618148b4d363322))
+
+
+## What's Changed
+* fix(rook-maintainer): build the launchers' Go modules with GOWORK=off by @jhoblitt in https://github.com/jhoblitt/rook-claude/pull/183
+
+### Resolved issues
+
+* [#182](https://github.com/jhoblitt/rook-claude/issues/182) run.sh and webfetch-guard.sh fail to build when the plugin sits under a go.work (gh-aw in rook/rook)
+
 ## [0.33.0](https://github.com/jhoblitt/rook-claude/compare/v0.32.0...v0.33.0) (2026-12-07)
 
 ### Features
