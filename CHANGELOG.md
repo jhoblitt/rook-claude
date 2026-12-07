@@ -1,3 +1,25 @@
+## [0.31.0](https://github.com/jhoblitt/rook-claude/compare/v0.30.0...v0.31.0) (2026-12-07)
+
+### Features
+
+* **rook-code-review:** ask what a reconcile may adopt or destroy, and that guards fail closed ([5c82dbc](https://github.com/jhoblitt/rook-claude/commit/5c82dbc5bf132779fcd78ae0f5bb3e7f07af1940))
+* **rook-code-review:** check what an issued credential grants and when it ends ([a1fe2d1](https://github.com/jhoblitt/rook-claude/commit/a1fe2d1ba6f11a6f7090ded67f65b90940fd8693))
+* **rook-code-review:** check what CI runs and publishes, not only its action pins ([6213a06](https://github.com/jhoblitt/rook-claude/commit/6213a06ff4d5e4500083504916ba4b23b4db0846))
+* **rook-code-review:** review scripts shipped under deploy/examples as code ([b0fb291](https://github.com/jhoblitt/rook-claude/commit/b0fb291f77be7c78d705ba91975ecd45a05ed86a))
+
+
+## What's Changed
+* feat(rook-code-review): route ownership, issued-credential, shipped-script and CI trust checks by @jhoblitt in https://github.com/jhoblitt/rook-claude/pull/180
+
+### Resolved issues
+
+* [#166](https://github.com/jhoblitt/rook-claude/issues/166) rook-code-review: scripts shipped under deploy/examples are reviewed as documentation
+* [#167](https://github.com/jhoblitt/rook-claude/issues/167) security.md: no class for CephX capabilities
+* [#171](https://github.com/jhoblitt/rook-claude/issues/171) rook-code-review: nothing checks that an external object belongs to the CR that names it
+* [#173](https://github.com/jhoblitt/rook-claude/issues/173) security.md: the workflow trust surfaces stop at action pins
+* [#175](https://github.com/jhoblitt/rook-claude/issues/175) rook-code-review: destructive paths are not asked to prove ownership or to fail closed
+* [#176](https://github.com/jhoblitt/rook-claude/issues/176) security.md: nothing covers the end of a credential's life
+
 ## [0.30.0](https://github.com/jhoblitt/rook-claude/compare/v0.29.1...v0.30.0) (2026-12-07)
 
 ### Features
