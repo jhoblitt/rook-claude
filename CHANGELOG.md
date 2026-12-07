@@ -1,3 +1,26 @@
+## [0.30.0](https://github.com/jhoblitt/rook-claude/compare/v0.29.1...v0.30.0) (2026-12-07)
+
+### Features
+
+* **rook-code-review:** report excess privilege, and ask who steers a privileged container ([348bf91](https://github.com/jhoblitt/rook-claude/commit/348bf91674dff06e9d7b9d95768022308932c195))
+* **rook-code-review:** treat every input the operator does not alone write as untrusted ([2377a19](https://github.com/jhoblitt/rook-claude/commit/2377a198a743d17a61d242320e30679fa7c23b25))
+* **rook-code-review:** widen the leak channels, gate trace-only logging, check exposure ([0c693b7](https://github.com/jhoblitt/rook-claude/commit/0c693b7e9025646b9cc44e55effc80e43b34300c))
+
+
+## What's Changed
+* chore(deps): bump actions/setup-node from 7.1.0 to 7.2.0 by @dependabot[bot] in https://github.com/jhoblitt/rook-claude/pull/163
+* feat(rook-code-review): widen security.md's input, privilege, leak and exposure classes by @jhoblitt in https://github.com/jhoblitt/rook-claude/pull/179
+
+### Resolved issues
+
+* [#164](https://github.com/jhoblitt/rook-claude/issues/164) security.md: the untrusted-input class stops at CR fields
+* [#165](https://github.com/jhoblitt/rook-claude/issues/165) security.md: discrete argv still allows option injection, and structure injection is wider than JSON and YAML
+* [#168](https://github.com/jhoblitt/rook-claude/issues/168) rook-code-review: least privilege is not a finding unless an exploit path is shown
+* [#169](https://github.com/jhoblitt/rook-claude/issues/169) security.md: the secret-leak channels miss five places a credential lands
+* [#170](https://github.com/jhoblitt/rook-claude/issues/170) security.md: say which log level may carry credentials, and how a trace-only log line is gated
+* [#172](https://github.com/jhoblitt/rook-claude/issues/172) security.md: no check for a new listener, or for a default that leaves a credential-bearing link in plaintext
+* [#174](https://github.com/jhoblitt/rook-claude/issues/174) security.md: the pod class does not ask who chooses what a privileged container runs
+
 ## [0.29.1](https://github.com/jhoblitt/rook-claude/compare/v0.29.0...v0.29.1) (2026-12-04)
 
 ### Bug Fixes
