@@ -324,6 +324,44 @@ func TestBucketFlagsReportsTheGeneratedArtifactsClass(t *testing.T) {
 	}
 }
 
+// A resolver's verdict names its class by the flag's item, and the assembler
+// finds the class's PRs through BucketGroups; an item the two spell differently
+// is a verdict that matches nothing.
+func TestBucketGroupsNameTheFlagsAnalyzeRaises(t *testing.T) {
+	prs, err := LoadPRs(filepath.Join("testdata", "rt_prs.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	flags := flagsOfType(t, analyzeFixture(t, 15), "bucket-ambiguity")
+	groups := BucketGroups(prs)
+	if len(groups) != len(flags) {
+		t.Fatalf("BucketGroups = %d classes, Analyze flags %d", len(groups), len(flags))
+	}
+	for i, g := range groups {
+		if g.Item != flags[i] {
+			t.Errorf("class %d item = %q, flag item = %q", i, g.Item, flags[i])
+		}
+		if !strings.HasPrefix(g.Item, strconv.Itoa(len(g.Numbers))+" PRs") {
+			t.Errorf("class %q holds %d PRs", g.Item, len(g.Numbers))
+		}
+		if got, want := g.Unbucketed, strings.Contains(g.Item, "no area rule matches"); got != want {
+			t.Errorf("class %q Unbucketed = %v, want %v", g.Item, got, want)
+		}
+	}
+}
+
+func TestReviewEventsSkipsTheAuthorBotsAndAnonymousReviews(t *testing.T) {
+	pr := prsFrom(t, `{"number":1,"title":"t","mergedAt":"2026-07-01T00:00:00Z",
+		"author":{"login":"alice"},"files":{"nodes":[]},
+		"reviews":{"nodes":[{"author":{"login":"bob"}},{"author":{"login":"alice"}},
+			{"author":null},{"author":{"login":"dependabot[bot]"}},{"author":{"login":""}},
+			{"author":{"login":"bob"}},{"author":{"login":"carol"}}]}}`)[0]
+	got := strings.Join(ReviewEvents(pr), ",")
+	if want := "bob,bob,carol"; got != want {
+		t.Errorf("ReviewEvents = %q, want %q", got, want)
+	}
+}
+
 func TestIsBot(t *testing.T) {
 	for _, login := range []string{
 		"mergify", "mergify[bot]", "dependabot[bot]", "github-actions[bot]",
