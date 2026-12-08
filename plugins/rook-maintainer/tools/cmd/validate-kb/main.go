@@ -24,14 +24,14 @@
 //     empty in the candidate. A refresh that empties one mined nothing for it,
 //     and writing that loses routing for the area.
 //   - --code-owners FILE: an area with enough maintainers to fill a review set
-//     must have MinApprovers of its top MaxReviewers by commits+2*reviews on
-//     CODE-OWNERS' approvers: list, and the kb's own roster.approvers must be
-//     that list. The bounds mirror references/routing.md Selection step 4,
-//     which owns them, and are read from internal/actions: an area that cannot
-//     field the approvers a request needs sends every proposal through that
-//     step's approver swap, which is the shape of a mis-mined area, and a
-//     roster that drifted from the file routes approvals to a tier rook does
-//     not grant.
+//     must have MinApprovers of its top MaxReviewers, as kb-assemble ranks them
+//     (by score), on CODE-OWNERS' approvers: list, and the kb's own
+//     roster.approvers must be that list. The bounds mirror
+//     references/routing.md Selection step 4, which owns them, and are read
+//     from internal/actions: an area that cannot field the approvers a request
+//     needs sends every proposal through that step's approver swap, which is
+//     the shape of a mis-mined area, and a roster that drifted from the file
+//     routes approvals to a tier rook does not grant.
 //   - --state FILE: source.reviews must OPEN with the sentence rt_fetch_state.json
 //     produces — "<counted> merged PRs back to <oldest merge day>", exactly
 //     rtanalyze.GeneratedFrom — so the assembler may append a note after it but
@@ -60,21 +60,17 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/jhoblitt/rook-claude/plugins/rook-maintainer/tools/internal/actions"
+	"github.com/jhoblitt/rook-claude/plugins/rook-maintainer/tools/internal/kbassemble"
 	"github.com/jhoblitt/rook-claude/plugins/rook-maintainer/tools/internal/links"
 	"github.com/jhoblitt/rook-claude/plugins/rook-maintainer/tools/internal/mentions"
 	"github.com/jhoblitt/rook-claude/plugins/rook-maintainer/tools/internal/rtanalyze"
 	"github.com/jhoblitt/rook-claude/plugins/rook-maintainer/tools/internal/untrusted"
 )
-
-type maintainer struct {
-	Login   string `json:"login"`
-	Commits int    `json:"commits"`
-	Reviews int    `json:"reviews"`
-}
 
 type doc struct {
 	Roster map[string][]string `json:"roster"`
@@ -82,7 +78,7 @@ type doc struct {
 		Reviews string `json:"reviews"`
 	} `json:"source"`
 	Areas map[string]struct {
-		Maintainers []maintainer `json:"maintainers"`
+		Maintainers []kbassemble.Maintainer `json:"maintainers"`
 	} `json:"areas"`
 }
 
@@ -316,16 +312,18 @@ func emptiedAreas(kb, prev doc) []string {
 	return problems
 }
 
-// unownedAreas reports an area whose top actions.MaxReviewers maintainers hold
-// fewer than actions.MinApprovers approver tiers. Areas with fewer than
-// actions.MinReviewers maintainers are skipped: too small to field a review set
-// at all, their top is the area's whole signal rather than a ranking that went
-// wrong.
+// unownedAreas reports an area whose top actions.MaxReviewers maintainers, in
+// kbassemble.Rank's order, hold fewer than actions.MinApprovers approver tiers.
+// It ranks a copy rather than trusting the candidate's array order. Areas with
+// fewer than actions.MinReviewers maintainers are skipped: too small to field a
+// review set at all, their top is the area's whole signal rather than a ranking
+// that went wrong.
 func unownedAreas(kb doc, roster *rtanalyze.Roster) []string {
 	approvers := roster.ApproverSet()
 	var problems []string
 	for _, name := range sortedKeys(kb.Areas) {
-		ranked := rankMaintainers(kb.Areas[name].Maintainers)
+		ranked := slices.Clone(kb.Areas[name].Maintainers)
+		kbassemble.Rank(ranked)
 		if len(ranked) < actions.MinReviewers {
 			continue
 		}
@@ -340,7 +338,7 @@ func unownedAreas(kb doc, roster *rtanalyze.Roster) []string {
 		}
 		if held < actions.MinApprovers {
 			problems = append(problems, fmt.Sprintf(
-				"%s: %d of the top %d by commits+2*reviews (%s) hold an approver tier, want %d",
+				"%s: %d of the top %d by score (%s) hold an approver tier, want %d",
 				clean(name), held, len(top), strings.Join(logins, ", "), actions.MinApprovers))
 		}
 	}
@@ -381,21 +379,10 @@ func missingFrom(a, b map[string]bool) []string {
 	return out
 }
 
-// rankMaintainers orders by routing.md's own Selection score, commits+2*reviews,
-// less the recency decay the kb's per-maintainer columns do not carry. Equal
-// scores keep document order.
-func rankMaintainers(ms []maintainer) []maintainer {
-	ranked := make([]maintainer, len(ms))
-	copy(ranked, ms)
-	sort.SliceStable(ranked, func(i, j int) bool {
-		return ranked[i].Commits+2*ranked[i].Reviews > ranked[j].Commits+2*ranked[j].Reviews
-	})
-	return ranked
-}
-
 // staleProvenance reports a source.reviews that does not open with the bounds
 // the fetch recorded. Only the opening is pinned; what an assembler appends
-// after it — the rebucketing note the shipped snapshot carries — is free text.
+// after it — kb-assemble's note on what the resolver's verdicts changed — is
+// free text.
 func staleProvenance(kb doc, st *rtanalyze.State) []string {
 	want := rtanalyze.GeneratedFrom(st)
 	if strings.HasPrefix(kb.Source.Reviews, want) {
