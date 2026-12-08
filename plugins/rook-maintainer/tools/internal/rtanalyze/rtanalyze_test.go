@@ -350,6 +350,20 @@ func TestBucketGroupsNameTheFlagsAnalyzeRaises(t *testing.T) {
 	}
 }
 
+// kb-assemble takes one area per bucket-ambiguity class and credits the whole
+// class's reviews to it, so a question inviting an answer per PR draws a
+// verdict the assembler refuses, and the refresh gives the resolver one retry.
+// The golden pins the wording; this pins what any rewording must keep.
+func TestUngroupedFlagAsksForOneAreaForTheWholeClass(t *testing.T) {
+	q := flagFieldOfType(t, analyzeFixture(t, 15), "bucket-ambiguity", "ungrouped/misc", "question")
+	if !strings.Contains(q, "one area") || !strings.Contains(q, "whole class") {
+		t.Errorf("question = %q, want it to ask for one area for the whole class", q)
+	}
+	if strings.Contains(q, "each") {
+		t.Errorf("question = %q invites an answer per PR", q)
+	}
+}
+
 func TestReviewEventsSkipsTheAuthorBotsAndAnonymousReviews(t *testing.T) {
 	pr := prsFrom(t, `{"number":1,"title":"t","mergedAt":"2026-07-01T00:00:00Z",
 		"author":{"login":"alice"},"files":{"nodes":[]},
@@ -724,7 +738,7 @@ func at(t *testing.T, iso string) time.Time {
 func TestContributorTextIsSanitized(t *testing.T) {
 	res := analyzeHostile(t)
 	title := recentTitles(t, res, "object")[0]
-	misc := evidenceOfType(t, res, "bucket-ambiguity", "ungrouped/misc")
+	misc := flagFieldOfType(t, res, "bucket-ambiguity", "ungrouped/misc", "evidence")
 	unknown := flagsOfType(t, res, "identity-unknown")
 	if len(unknown) != 1 {
 		t.Fatalf("identity-unknown flags = %v, want one", unknown)
@@ -794,13 +808,13 @@ func recentTitles(t *testing.T, res *Result, area string) []string {
 	return out
 }
 
-func evidenceOfType(t *testing.T, res *Result, kind, itemSubstring string) string {
+func flagFieldOfType(t *testing.T, res *Result, kind, itemSubstring, field string) string {
 	t.Helper()
 	for _, f := range member(t, res.Doc, "flags").([]any) {
 		o := f.(Obj)
 		if member(t, o, "type").(string) == kind &&
 			strings.Contains(member(t, o, "item").(string), itemSubstring) {
-			return member(t, o, "evidence").(string)
+			return member(t, o, field).(string)
 		}
 	}
 	t.Fatalf("no %s flag whose item names %q", kind, itemSubstring)

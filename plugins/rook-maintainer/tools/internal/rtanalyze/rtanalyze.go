@@ -829,7 +829,7 @@ func (p *placements) groups() []bucketGroup {
 				Unbucketed: true,
 			},
 			evidence: fmt.Sprintf("PR numbers: %s; sample paths: %s", pyReprInts(leftover), p.samplePaths(leftoverSet)),
-			question: "Not in any deliberate unbucketed class — what area (if any) should each count toward, or is a taxonomy/classifier fix needed?",
+			question: "Not in any deliberate unbucketed class — what one area (if any) should the whole class count toward, or is a taxonomy/classifier fix needed?",
 		})
 	}
 
