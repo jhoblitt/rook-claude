@@ -271,9 +271,10 @@ func TestTopReviewersMustHoldTheApproverFloor(t *testing.T) {
 	}
 }
 
-// Rank is commits+2*reviews, so a prolific committer who reviews nothing leads
-// the list the check reads — and pushes an approver past its depth.
-func TestRankMaintainersWeightsReviewsDouble(t *testing.T) {
+// With scores tied, rank falls to raw commits+2*reviews, so a prolific
+// committer who reviews nothing leads the list the check reads — and pushes an
+// approver past its depth.
+func TestTiedScoresWeightReviewsDouble(t *testing.T) {
 	roster := owners(t, "approvers:\n  - travisn\n  - leseb\n")
 	kb := parse(t, `{"roster":{"approvers":["travisn","leseb"]},
 		"areas":{"osd":{"maintainers":[
@@ -289,7 +290,55 @@ func TestRankMaintainersWeightsReviewsDouble(t *testing.T) {
 		t.Fatalf("problems = %v, want the approver-less top reported", problems)
 	}
 	if !strings.Contains(problems[0], "(committer, a, b, c, d)") {
-		t.Errorf("problem = %q, want commits+2*reviews to rank committer first", problems[0])
+		t.Errorf("problem = %q, want the commits+2*reviews tiebreak to rank committer first", problems[0])
+	}
+}
+
+// The floor is judged on the area's ranked head, the kb's score order routing
+// draws from: raw counts carry no recency decay, so a past contributor's old
+// volume must neither push current approvers out of the top nor stand in for
+// them.
+// Each case gives the opposite verdict under a raw commits+2*reviews ranking.
+func TestScoreOutranksRawCounts(t *testing.T) {
+	roster := owners(t, "approvers:\n  - travisn\n  - leseb\n")
+	tests := []struct {
+		name string
+		area string
+		top  string // the problem's login list; empty for a pass
+	}{
+		{"stale committers do not displace current approvers", `[
+			{"login":"a","commits":50,"score":5},
+			{"login":"b","commits":49,"score":4},
+			{"login":"c","commits":48,"score":3},
+			{"login":"d","commits":47,"score":2},
+			{"login":"travisn","reviews":1,"score":60},
+			{"login":"leseb","reviews":1,"score":50}]`, ""},
+		{"stale approvers do not fill the floor", `[
+			{"login":"travisn","reviews":50,"score":2},
+			{"login":"leseb","reviews":40,"score":1},
+			{"login":"a","reviews":1,"score":30},
+			{"login":"b","reviews":1,"score":29},
+			{"login":"c","reviews":1,"score":28},
+			{"login":"d","reviews":1,"score":27}]`, "(a, b, c, d, travisn)"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			kb := parse(t, `{"roster":{"approvers":["travisn","leseb"]},
+				"areas":{"osd":{"maintainers":`+tc.area+`}}}`)
+			problems, _ := validate(kb, crossFile{roster: roster})
+			if tc.top == "" {
+				if len(problems) != 0 {
+					t.Fatalf("problems = %v, want none: the top five by score holds both approvers", problems)
+				}
+				return
+			}
+			if len(problems) != 1 {
+				t.Fatalf("problems = %v, want the top five by score reported", problems)
+			}
+			if !strings.Contains(problems[0], "of the top 5 by score "+tc.top) {
+				t.Errorf("problem = %q, want the top five by score %s", problems[0], tc.top)
+			}
+		})
 	}
 }
 

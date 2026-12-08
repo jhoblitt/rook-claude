@@ -766,7 +766,7 @@ func (a *assembly) build() (KB, error) {
 				LastActive: max(c.lastCommit, lastActive[key]),
 			})
 		}
-		rank(maintainers)
+		Rank(maintainers)
 		if a.opts.Top > 0 && len(maintainers) > a.opts.Top {
 			maintainers = maintainers[:a.opts.Top]
 		}
@@ -833,9 +833,12 @@ func (a *assembly) areaLabels() map[string][]string {
 	return out
 }
 
-// rank orders by score, then raw commits+2*reviews, then lowercased login. Keys
-// are unique per area once lowercased, so the order is total.
-func rank(ms []Maintainer) {
+// Rank sorts an area's maintainers in place into the order the package doc's
+// Maintainers section states. It is the one ranking the kb's maintainers carry,
+// and validate-kb's approver check reuses it so the gate judges the same ranked
+// head routing's Selection draws from. Keys are unique per area once
+// lowercased, so the order is total.
+func Rank(ms []Maintainer) {
 	slices.SortFunc(ms, func(x, y Maintainer) int {
 		return cmp.Or(
 			cmp.Compare(y.Score, x.Score),

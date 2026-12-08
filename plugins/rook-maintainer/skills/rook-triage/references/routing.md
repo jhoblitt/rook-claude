@@ -23,7 +23,10 @@ serves every installer.
 1. Area(s) → KB candidate pool. For a PR, READ the stamped `areas` phase 0
    wrote — never re-match its paths against `label-map.md`'s table by hand.
    For an issue there is no diff, so derive from that file's keyword layer.
-2. Score = recency-decayed (commits + 2×reviews) within the area. Drop:
+2. Rank in the kb's own order: each area's maintainers arrive ranked
+   by `score` as `internal/kbassemble`'s package doc defines it — never
+   re-rank by the raw `commits` and `reviews` columns alone, which carry
+   no decay. Drop:
    the item's author · anyone inactive >6 months. Not the per-RUN cap: a
    batch-scoped agent cannot see the run, so selection proposes without it
    and step 4 says where it is applied.

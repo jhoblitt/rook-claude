@@ -216,7 +216,7 @@ kind of flag, and judgment is spent once:
    flag is optional and is one check — `--prev`: no area with maintainers
    in the previous kb may be empty in the candidate; `--code-owners`: an
    area with enough maintainers to fill a review set has `MinApprovers` of
-   its top `MaxReviewers` by `commits + 2*reviews` on CODE-OWNERS'
+   its top `MaxReviewers` by `score`, the kb's own order, on CODE-OWNERS'
    `approvers:` list — Selection step 4's bounds, which the check reads
    from `internal/actions` (`routing.md`) — and the candidate's own
    `roster.approvers` is that list, neither widened nor trimmed by an
